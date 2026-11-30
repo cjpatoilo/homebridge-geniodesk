@@ -1,0 +1,115 @@
+import { EventEmitter } from 'node:events';
+
+import * as hap from '@homebridge/hap-nodejs';
+import type { API, Logging, PlatformConfig } from 'homebridge';
+import { vi } from 'vitest';
+
+import type { DataPointCommand, DataPointSpec, DeskTransport, DeviceInfo } from '../src/types.js';
+
+type ServiceConstructor = typeof hap.Service & { readonly UUID: string };
+
+/** Minimal stand-in for Homebridge's PlatformAccessory backed by real HAP services. */
+export class FakePlatformAccessory<T = unknown> {
+  readonly services: hap.Service[] = [new hap.Service.AccessoryInformation()];
+  context = {} as T;
+
+  constructor(public displayName: string, public readonly UUID: string) {}
+
+  getService(type: ServiceConstructor): hap.Service | undefined {
+    return this.services.find((service) => service.UUID === type.UUID);
+  }
+
+  addService(type: ServiceConstructor): hap.Service {
+    const Ctor = type as unknown as new (name?: string) => hap.Service;
+    const service = new Ctor(this.displayName);
+    this.services.push(service);
+    return service;
+  }
+}
+
+export interface FakeApi extends EventEmitter {
+  hap: typeof hap;
+  platformAccessory: typeof FakePlatformAccessory;
+  registerPlatform: ReturnType<typeof vi.fn>;
+  registerPlatformAccessories: ReturnType<typeof vi.fn>;
+  updatePlatformAccessories: ReturnType<typeof vi.fn>;
+  unregisterPlatformAccessories: ReturnType<typeof vi.fn>;
+}
+
+export function createApi(): FakeApi & API {
+  const api = new EventEmitter() as FakeApi;
+  api.hap = hap;
+  api.platformAccessory = FakePlatformAccessory;
+  api.registerPlatform = vi.fn();
+  api.registerPlatformAccessories = vi.fn();
+  api.updatePlatformAccessories = vi.fn();
+  api.unregisterPlatformAccessories = vi.fn();
+  return api as FakeApi & API;
+}
+
+export interface FakeLog {
+  info: ReturnType<typeof vi.fn>;
+  warn: ReturnType<typeof vi.fn>;
+  error: ReturnType<typeof vi.fn>;
+  debug: ReturnType<typeof vi.fn>;
+  success: ReturnType<typeof vi.fn>;
+  log: ReturnType<typeof vi.fn>;
+}
+
+export function createLog(): FakeLog & Logging {
+  const log = {
+    info: vi.fn(),
+    warn: vi.fn(),
+    error: vi.fn(),
+    debug: vi.fn(),
+    success: vi.fn(),
+    log: vi.fn(),
+  };
+  return Object.assign(vi.fn(), log) as unknown as FakeLog & Logging;
+}
+
+/** Everything written to the log, for secret-leak assertions. */
+export function allLogOutput(log: FakeLog): string {
+  return [log.info, log.warn, log.error, log.debug, log.success, log.log]
+    .flatMap((fn) => fn.mock.calls.map((args: unknown[]) => args.map(String).join(' ')))
+    .join('\n');
+}
+
+export const GENIODESK_FUNCTIONS: DataPointSpec[] = [
+  { code: 'up_down', type: 'Enum', values: { range: ['up', 'down', 'stop'] } },
+  { code: 'level', type: 'Enum', values: { range: ['level_1', 'level_2', 'level_3', 'level_4'] } },
+  { code: 'child_lock', type: 'Boolean', values: {} },
+  { code: 'height', type: 'Integer', values: { unit: 'cm', min: 66, max: 131, scale: 0, step: 1 } },
+];
+
+export function geniodesk(id: string, overrides: Partial<DeviceInfo> = {}): DeviceInfo {
+  return { id, name: `Desk ${id}`, category: 'sjz', productId: 'ftbc8rp8ipksdfpv', productName: 'geniodesk', online: true, ...overrides };
+}
+
+export class FakeTransport implements DeskTransport {
+  devices: DeviceInfo[] = [];
+  functions = new Map<string, DataPointSpec[]>();
+  readonly sendCommand = vi.fn<(deviceId: string, command: DataPointCommand) => Promise<void>>(async () => undefined);
+  readonly listDevices = vi.fn(async () => this.devices);
+  readonly getDeviceFunctions = vi.fn(async (deviceId: string) => this.functions.get(deviceId) ?? GENIODESK_FUNCTIONS);
+}
+
+export const BASE_CONFIG: PlatformConfig = {
+  platform: 'GenioDeskPlatform',
+  name: 'GenioDesk',
+  accessId: 'test-access-id-123',
+  accessKey: 'test-access-secret-456',
+  countryCode: 55,
+  username: 'user@example.com',
+  password: 'super-secret-password',
+};
+
+export function deferred<T = void>(): { promise: Promise<T>; resolve: (value: T) => void; reject: (error: unknown) => void } {
+  let resolve!: (value: T) => void;
+  let reject!: (error: unknown) => void;
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return { promise, resolve, reject };
+}
