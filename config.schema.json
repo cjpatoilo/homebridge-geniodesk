@@ -1,0 +1,142 @@
+{
+  "pluginAlias": "GenioDeskPlatform",
+  "pluginType": "platform",
+  "singular": true,
+  "strictValidation": false,
+  "headerDisplay": "Exposes the four memory presets of your GenioDesk smart standing desk as HomeKit switches. Requires a free Tuya Developer Platform cloud project linked to your Tuya Smart / Smart Life app account. **Make sure the desk's movement area is clear before activating a preset remotely.**",
+  "footerDisplay": "See the [README](https://github.com/cjpatoilo/homebridge-geniodesk#readme) for step-by-step Tuya setup instructions.",
+  "schema": {
+    "type": "object",
+    "required": ["accessId", "accessKey", "countryCode", "username", "password"],
+    "properties": {
+      "name": {
+        "title": "Platform Name",
+        "type": "string",
+        "default": "GenioDesk"
+      },
+      "accessId": {
+        "title": "Access ID / Client ID",
+        "type": "string",
+        "description": "From your Tuya Developer Platform cloud project (Overview tab)."
+      },
+      "accessKey": {
+        "title": "Access Secret / Client Secret",
+        "type": "string",
+        "description": "From your Tuya Developer Platform cloud project (Overview tab)."
+      },
+      "countryCode": {
+        "title": "Country Code",
+        "type": "integer",
+        "minimum": 1,
+        "description": "Country calling code of your app account, e.g. 55 for Brazil, 1 for the USA, 351 for Portugal."
+      },
+      "username": {
+        "title": "App Username",
+        "type": "string",
+        "description": "Email or phone number used in the Tuya Smart / Smart Life app."
+      },
+      "password": {
+        "title": "App Password",
+        "type": "string",
+        "x-schema-form": { "type": "password" }
+      },
+      "appSchema": {
+        "title": "App",
+        "type": "string",
+        "default": "smartlife",
+        "oneOf": [
+          { "title": "Smart Life", "enum": ["smartlife"] },
+          { "title": "Tuya Smart", "enum": ["tuyaSmart"] }
+        ]
+      },
+      "endpoint": {
+        "title": "Data Center (optional)",
+        "type": "string",
+        "description": "Leave empty to derive it from the country code.",
+        "oneOf": [
+          { "title": "Western America", "enum": ["https://openapi.tuyaus.com"] },
+          { "title": "Eastern America", "enum": ["https://openapi-ueaz.tuyaus.com"] },
+          { "title": "Central Europe", "enum": ["https://openapi.tuyaeu.com"] },
+          { "title": "Western Europe", "enum": ["https://openapi-weaz.tuyaeu.com"] },
+          { "title": "China", "enum": ["https://openapi.tuyacn.com"] },
+          { "title": "India", "enum": ["https://openapi.tuyain.com"] }
+        ]
+      },
+      "presetNames": {
+        "title": "Memory Preset Names",
+        "type": "object",
+        "description": "Names shown in Apple Home and used by Siri. Applies to all desks unless overridden below. Renaming does not re-create accessories.",
+        "properties": {
+          "memory1": { "title": "Memory 1", "type": "string", "placeholder": "Sitting" },
+          "memory2": { "title": "Memory 2", "type": "string", "placeholder": "Standing" },
+          "memory3": { "title": "Memory 3", "type": "string", "placeholder": "Position 3" },
+          "memory4": { "title": "Memory 4", "type": "string", "placeholder": "Position 4" }
+        }
+      },
+      "devices": {
+        "title": "Desks (optional)",
+        "type": "array",
+        "description": "Compatible desks are discovered automatically. Add an entry only to rename a desk, set per-desk preset names, exclude a desk, or opt in a desk with an unverified product ID.",
+        "items": {
+          "type": "object",
+          "required": ["id"],
+          "properties": {
+            "id": { "title": "Device ID", "type": "string", "pattern": "^[A-Za-z0-9_-]+$", "description": "Shown in the Homebridge log during discovery." },
+            "name": { "title": "Desk Name", "type": "string" },
+            "exclude": { "title": "Exclude this desk", "type": "boolean", "default": false },
+            "presetNames": {
+              "title": "Memory Preset Names",
+              "type": "object",
+              "properties": {
+                "memory1": { "title": "Memory 1", "type": "string" },
+                "memory2": { "title": "Memory 2", "type": "string" },
+                "memory3": { "title": "Memory 3", "type": "string" },
+                "memory4": { "title": "Memory 4", "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "layout": [
+    {
+      "type": "fieldset",
+      "title": "Tuya Cloud Project",
+      "items": ["accessId", "accessKey"]
+    },
+    {
+      "type": "fieldset",
+      "title": "Tuya Smart / Smart Life App Account",
+      "items": ["countryCode", "username", "password", "appSchema", "endpoint"]
+    },
+    {
+      "type": "fieldset",
+      "title": "Memory Presets",
+      "expandable": true,
+      "items": ["presetNames.memory1", "presetNames.memory2", "presetNames.memory3", "presetNames.memory4"]
+    },
+    {
+      "type": "fieldset",
+      "title": "Advanced",
+      "expandable": true,
+      "items": [
+        "name",
+        {
+          "key": "devices",
+          "type": "array",
+          "buttonText": "Add Desk",
+          "items": [
+            "devices[].id",
+            "devices[].name",
+            "devices[].exclude",
+            "devices[].presetNames.memory1",
+            "devices[].presetNames.memory2",
+            "devices[].presetNames.memory3",
+            "devices[].presetNames.memory4"
+          ]
+        }
+      ]
+    }
+  ]
+}
