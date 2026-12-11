@@ -13,7 +13,7 @@ claimed until this checklist has been completed and the results recorded below.*
       memory positions (M1–M4) stored using the physical controller.
 - [ ] Tuya Developer Platform cloud project created, app account linked, "IoT Core"
       and "Authorization Token Management" APIs authorized.
-- [ ] Homebridge (1.8.x or 2.x) on Node.js 22/24/26 (or Homebridge 1.x on Node.js 20) with the plugin installed;
+- [ ] Homebridge (1.8.x or 2.x) on Node.js 22/24/26 with the plugin installed;
       `debug` logging enabled for the first run (`homebridge -D`).
 
 ## A. Discovery (no movement expected)
@@ -72,6 +72,6 @@ Then:
 
 | Date | Tester | Firmware / app version | Homebridge / Node | Result | Notes |
 |------|--------|------------------------|-------------------|--------|-------|
-|      |        |                        |                   |        |       |
+| 2026-12-11 | @cjpatoilo | GenioDesk PRO Smart (`ftbc8rp8ipksdfpv`), Tuya Smart app | Homebridge 2.5.1 / Node.js 22.24.0, Orange Pi Zero 3 | Partial pass | A (discovery) and B (preset recall through the selector) passed. C3 passed: with Child Lock on, the keypad does not move the desk and HomeKit presets still work. C1, C2, C4 and D not tested yet. |
 
 Please share results (without device IDs or credentials) in a GitHub issue.

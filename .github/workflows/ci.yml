@@ -20,10 +20,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Mirrors engines.node in package.json. Homebridge 2.x requires Node.js 22.12+,
-        # so Node.js 20 (end-of-life, best-effort support) is tested against Homebridge 1.x.
+        # Mirrors engines.node in package.json, plus Homebridge 1.x on the oldest supported Node.js.
         include:
-          - node-version: 20.x
+          - node-version: 22.x
             homebridge: 1.x
           - node-version: 22.x
             homebridge: 2.x

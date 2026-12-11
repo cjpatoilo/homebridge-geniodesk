@@ -7,8 +7,8 @@ Homebridge plugin for GenioDesk smart standing desks. Each desk appears in Apple
 Home as one accessory: a picker for its four memory presets, and a power button
 that locks the desk's keypad (Child Lock).
 
-> **Status: 0.1.0, awaiting hardware validation.** The device profile comes from
-> community diagnostics. Physical compatibility has **not** been confirmed yet. See
+> **Status: 0.1.0.** Discovery, preset recall and Child Lock have been validated on
+> a GenioDesk PRO Smart. Some safety checks are still open. See
 > [Hardware validation status](#hardware-validation-status).
 
 ## Features
@@ -42,7 +42,7 @@ The plugin:
 
 | Device | Tuya category | Product ID | Status |
 |--------|---------------|------------|--------|
-| GenioDesk PRO Smart | `sjz` | `ftbc8rp8ipksdfpv` | Community-reported, pending hardware validation |
+| GenioDesk PRO Smart | `sjz` | `ftbc8rp8ipksdfpv` | Validated (December 2026) |
 
 Only devices that match **all** of the following are exposed: category `sjz`, a
 verified product ID, and a writable `level` Enum data point with `level_1`…`level_4`.
@@ -52,7 +52,7 @@ Other Tuya desks with the same data point can be opted in manually. See
 ## Requirements
 
 - Homebridge 1.8+ or 2.x
-- Node.js 22.12+, 24 or 26 (recommended), or Node.js 20.19+ with Homebridge 1.x (best effort, see below)
+- Node.js 22.12+, 24 or 26
 - The desk paired in the **Smart Life** or **Tuya Smart** app
 - A **Tuya Developer Platform cloud project**. See below.
 
@@ -67,20 +67,15 @@ at the time of writing). If it expires, the plugin logs a clear error and the
 desk stops responding to HomeKit until you renew it. Local LAN control is a possible
 future improvement.
 
-### Node.js 20
+### Compatibility
 
-Node.js 20 reached end of life on 30 April 2026 and no longer receives security
-updates, so upgrading to Node.js 22 or 24 is strongly recommended. Homebridge 2.x
-requires Node.js 22.12+, so on Node.js 20 you must stay on Homebridge 1.x
-(tested with 1.11.4). Node.js 20 is supported on a best-effort basis: it is covered
-by CI, and may be dropped in a future minor release.
+| Node.js | Homebridge 1.x | Homebridge 2.x |
+|---------|----------------|----------------|
+| 22.12+ | ✔ | ✔ |
+| 24 | ✔ | ✔ |
+| 26 | — | ✔ |
 
-| Node.js | Homebridge 1.x | Homebridge 2.x | Support |
-|---------|----------------|----------------|---------|
-| 20.19+ | ✔ | ✘ (requires Node.js 22.12+) | Best effort (end of life) |
-| 22.12+ | ✔ | ✔ | Full |
-| 24 | ✔ | ✔ | Full |
-| 26 | — | ✔ | Full |
+Node.js 20 is not supported: it reached end of life on 30 April 2026.
 
 ## Installation
 
@@ -192,11 +187,6 @@ picker. The Home app therefore shows media controls.
 - **Automations** can set the input (preset) or the power state (Child Lock), but
   keep the [safety notes](#️-safety) in mind.
 
-**Upgrading from 0.1.0?** The four memory switches are removed automatically,
-together with any automations that used them. Add the new accessory as described
-in [Installation](#installation). The old `display` and `childLockControl`
-options are ignored and can be deleted from `config.json`.
-
 ## Troubleshooting
 
 | Log message | What to do |
@@ -204,13 +194,16 @@ options are ignored and can be deleted from `config.json`.
 | `Tuya login failed (code 2401)` | Wrong app username or password. |
 | `Tuya login failed (code 1004/1114)` | Wrong Access ID or Access Secret. |
 | `Tuya login failed (code 2406)` | Wrong data center. Set `endpoint` to your project's data center and check the app account is linked. |
-| `Tuya login failed (code 1106)` | Check country code, username, password and app schema, and that the app account is linked to the project. |
-| `API subscription has expired` | Extend the IoT Core trial in the Tuya Developer Platform. |
+| `Tuya login failed (code 1106)` | Usually the wrong `appSchema`: an account created in the **Tuya Smart** app needs `tuyaSmart`, not `smartlife`. The cloud project's **Devices → Link App Account** tab shows which app the linked account uses. Otherwise check country code, username and password. |
+| `API subscription has expired` (`code 28841002`) | The IoT Core trial ended. In the Tuya Developer Platform open **Cloud → Cloud Services → IoT Core → View Details** and click **Extend Trial Period** (free for personal use; approval can take from minutes to a few days). Restart Homebridge once it is approved. |
 | `Required Tuya Cloud API is not authorized` | Authorize *IoT Core* and *Authorization Token Management* under **Service API**. |
 | `No compatible GenioDesk found` | Check that the desk shows up in the cloud project's device list. Look for `Skipping …` lines that explain why. |
 | `unverified product ID` | Your desk model has not been verified. Add its `id` under `devices` to opt in, and please open an issue. |
 | `The desk is offline` | Check the desk's power and Wi-Fi, and confirm it responds in the Smart Life app. |
 | `Command outcome unknown` | The network failed while the command was being sent. It was **not** retried, to avoid unexpected movement. Try again once the desk is idle. |
+| Presets or Child Lock fail although the desk was found | In the cloud project's **Devices** tab, the desk's **Device Permission** must be **Controllable**, not **Read**. Click **Change** next to it. |
+| `No plugin was found for the platform "GenioDeskPlatform"` (Homebridge message) | The plugin is not installed where Homebridge can read it. If you installed from a local clone, install a packed copy instead of a link: see [Installing from source](CONTRIBUTING.md#installing-from-source). |
+| The accessory does not show up in *Add Accessory → More options…* | It is still paired, for example after removing it from the Home app while Homebridge was offline. Stop Homebridge, move `persist/AccessoryInfo.<ID>.json` and `persist/IdentifierCache.<ID>.json` out of the Homebridge storage folder (`<ID>` is the accessory's MAC address without colons, listed in **Settings → Reset Individual Bridges**), and start Homebridge again. |
 | `Access token rejected … several integrations` | You are using the same Tuya account in another integration (e.g. homebridge-tuya or Home Assistant). The plugin signs in again automatically. |
 
 Run Homebridge in debug mode (`-D`) for more detail. Debug logs never contain
@@ -222,7 +215,7 @@ homebridge-tuya with `"deviceOverrides": [{ "id": "<device id>", "category": "hi
 
 ## Known limitations
 
-- Hardware validation is pending. See below.
+- Some safety checks (anti-collision, height limits, failure handling) have not been validated on hardware yet. See below.
 - Needs Tuya Cloud and internet access. There is no local LAN control yet.
 - Relies on the Tuya IoT Core trial, which must be extended periodically.
 - The accessory doesn't reflect the desk's height or movement state.
@@ -234,7 +227,7 @@ homebridge-tuya with `"deviceOverrides": [{ "id": "<device id>", "category": "hi
 
 | Device | Discovery | Preset recall | Safety checks | Validated by |
 |--------|-----------|---------------|---------------|--------------|
-| GenioDesk PRO Smart | ⏳ pending | ⏳ pending | ⏳ pending | — |
+| GenioDesk PRO Smart | ✅ | ✅ | ⏳ partial: Child Lock ✅, others pending | [@cjpatoilo](https://github.com/cjpatoilo), December 2026 |
 
 The checklist is in [docs/HARDWARE_VALIDATION.md](docs/HARDWARE_VALIDATION.md).
 Reports are very welcome.
