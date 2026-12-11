@@ -13,7 +13,7 @@ claimed until this checklist has been completed and the results recorded below.*
       memory positions (M1–M4) stored using the physical controller.
 - [ ] Tuya Developer Platform cloud project created, app account linked, "IoT Core"
       and "Authorization Token Management" APIs authorized.
-- [ ] Homebridge (1.8.x or 2.x) on Node.js 22/24/26 with the plugin installed;
+- [ ] Homebridge (1.8.x or 2.x) on Node.js 22/24/26 (or Homebridge 1.x on Node.js 20) with the plugin installed;
       `debug` logging enabled for the first run (`homebridge -D`).
 
 ## A. Discovery (no movement expected)

@@ -1,4 +1,3 @@
-import * as hap from '@homebridge/hap-nodejs';
 import type { PlatformAccessory } from 'homebridge';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -6,7 +5,7 @@ import type { MemoryPresetContext, PresetActivator } from '../src/accessories/me
 import { MemoryPresetAccessory, presetAccessoryUuid } from '../src/accessories/memory-preset.js';
 import { CommandOutcomeUnknownError, DeskBusyError } from '../src/errors.js';
 import type { Desk } from '../src/types.js';
-import { createApi, createLog, deferred, FakePlatformAccessory } from './helpers.js';
+import { createApi, createLog, deferred, FakePlatformAccessory, hap } from './helpers.js';
 
 const DESK: Desk = {
   id: 'desk1',

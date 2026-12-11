@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Best-effort support for Node.js 20.19+ with Homebridge 1.x (Node.js 20 is end of life; Homebridge 2.x requires Node.js 22.12+).
+- CI job for Node.js 20 against Homebridge 1.x.
+
+### Changed
+
+- Test runner downgraded from Vitest 5 to Vitest 4.1, the latest major that runs on Node.js 20.
+
 ## [0.1.0] - Unreleased
 
 ### Added
