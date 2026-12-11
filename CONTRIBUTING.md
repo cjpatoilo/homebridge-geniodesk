@@ -4,10 +4,9 @@ Thanks for helping improve Homebridge GenioDesk!
 
 ## Development
 
-Requirements: Node.js 22.12+, 24 or 26. Node.js 20.19+ also works (best effort).
+Requirements: Node.js 22.12+, 24 or 26.
 
-CI tests Node.js 20 against Homebridge 1.x, because Homebridge 2.x requires
-Node.js 22.12+. To reproduce that job locally on Node.js 20:
+CI also tests Homebridge 1.x on Node.js 22. To reproduce that job locally:
 
 ```bash
 npm ci

@@ -10,13 +10,13 @@ First release.
 
 ### Added
 
-- `GenioDeskPlatform` dynamic platform for Homebridge 1.8+ and 2.x, on Node.js 22.12+, 24 and 26 (Node.js 20.19+ with Homebridge 1.x on a best-effort basis).
+- `GenioDeskPlatform` dynamic platform for Homebridge 1.8+ and 2.x, on Node.js 22.12+, 24 and 26.
 - Tuya Cloud transport (Smart Home project, app-account login) with zero runtime dependencies.
 - Read-only discovery of compatible GenioDesk desks (category `sjz`, verified product ID, `level` memory data point).
 - Preset selector: each desk is one accessory with a picker for the four memory presets, listed in order (HomeKit Television service, published as an external accessory), with configurable names and media icon (`selectorIcon`).
 - Child Lock on the selector's power button (`child_lock` data point): on = keypad unlocked, off = keypad locked. The state is read from the device status on demand. Disable with `childLock: false`.
 - Safety measures: single-attempt commands, overlap rejection, no movement during startup, discovery or restore, and the power button never moves the desk.
 - Empty placeholder rows in `devices`, as saved by the Homebridge UI form, are ignored.
-- Homebridge UI configuration schema, CI (Node.js 20 to 26), ADR, and hardware validation checklist.
+- Homebridge UI configuration schema, CI (Node.js 22, 24 and 26; Homebridge 1.x and 2.x), ADR, and hardware validation checklist.
 
 [0.1.0]: https://github.com/cjpatoilo/homebridge-geniodesk/releases/tag/v0.1.0

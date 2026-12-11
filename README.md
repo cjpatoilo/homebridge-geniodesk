@@ -52,7 +52,7 @@ Other Tuya desks with the same data point can be opted in manually. See
 ## Requirements
 
 - Homebridge 1.8+ or 2.x
-- Node.js 22.12+, 24 or 26 (recommended), or Node.js 20.19+ with Homebridge 1.x (best effort, see below)
+- Node.js 22.12+, 24 or 26
 - The desk paired in the **Smart Life** or **Tuya Smart** app
 - A **Tuya Developer Platform cloud project**. See below.
 
@@ -67,20 +67,15 @@ at the time of writing). If it expires, the plugin logs a clear error and the
 desk stops responding to HomeKit until you renew it. Local LAN control is a possible
 future improvement.
 
-### Node.js 20
+### Compatibility
 
-Node.js 20 reached end of life on 30 April 2026 and no longer receives security
-updates, so upgrading to Node.js 22 or 24 is strongly recommended. Homebridge 2.x
-requires Node.js 22.12+, so on Node.js 20 you must stay on Homebridge 1.x
-(tested with 1.11.4). Node.js 20 is supported on a best-effort basis: it is covered
-by CI, and may be dropped in a future minor release.
+| Node.js | Homebridge 1.x | Homebridge 2.x |
+|---------|----------------|----------------|
+| 22.12+ | ✔ | ✔ |
+| 24 | ✔ | ✔ |
+| 26 | — | ✔ |
 
-| Node.js | Homebridge 1.x | Homebridge 2.x | Support |
-|---------|----------------|----------------|---------|
-| 20.19+ | ✔ | ✘ (requires Node.js 22.12+) | Best effort (end of life) |
-| 22.12+ | ✔ | ✔ | Full |
-| 24 | ✔ | ✔ | Full |
-| 26 | — | ✔ | Full |
+Node.js 20 is not supported: it reached end of life on 30 April 2026.
 
 ## Installation
 

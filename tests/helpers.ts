@@ -14,7 +14,7 @@ type ServiceConstructor = HAP['Service'] & { readonly UUID: string };
 /**
  * Loads the HAP-NodeJS build that the installed Homebridge itself uses:
  * `@homebridge/hap-nodejs` for Homebridge 2.x, `hap-nodejs` for Homebridge 1.x
- * (the Node.js 20 CI job runs against Homebridge 1.x).
+ * (one CI job runs against Homebridge 1.x).
  */
 async function loadHap(): Promise<HAP> {
   const requireFromHomebridge = createRequire(createRequire(import.meta.url).resolve('homebridge'));
