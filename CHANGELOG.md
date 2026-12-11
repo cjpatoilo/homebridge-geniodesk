@@ -8,6 +8,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- `childLockControl: "power"`: use the selector's power state as the Child Lock (on = unlocked, off = locked) instead of a separate switch.
 - Child Lock switch on the preset selector (`child_lock` data point): locks the desk's keypad, reads its state from the device status on demand. Disable with `childLock: false`.
 - `display: "selector"` option: one accessory per desk with a picker for the four presets (HomeKit Television service, published as an external accessory), with a configurable media icon (`selectorIcon`).
 - Best-effort support for Node.js 20.19+ with Homebridge 1.x (Node.js 20 is end of life; Homebridge 2.x requires Node.js 22.12+).

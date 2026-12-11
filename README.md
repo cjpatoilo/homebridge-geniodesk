@@ -147,6 +147,7 @@ your app account's country code, username and password. Everything else is optio
 | `endpoint` | | Tuya data center URL. Derived from `countryCode` when omitted. |
 | `display` | | `switches` (default): four switches per desk. `selector`: one accessory per desk with a preset picker (see below). |
 | `childLock` | | Selector only. `true` (default) adds a Child Lock switch when the desk supports it. |
+| `childLockControl` | | Selector only. `switch` (default): separate Child Lock switch. `power`: the selector's power is the lock (on = unlocked, off = locked). |
 | `selectorIcon` | | Icon of the selector: `set-top-box` (default), `audio-receiver`, `streaming-stick`, `speaker` or `television`. |
 | `presetNames.memory1`…`memory4` | | Names for the four presets. Default: `<desk name> Memory N`. |
 | `devices[]` | | Per-desk settings (see below). |
@@ -198,6 +199,13 @@ every desk. The switch never moves the desk. Its state is read at startup and th
 again at most every 30 seconds when the Home app asks for it, so a change made
 on the desk itself can take a moment to show up. Set `"childLock": false` to
 hide it.
+
+With `"childLockControl": "power"` there is no separate switch: the selector's
+power button is the lock. **On = keypad unlocked, off = keypad locked.** The tile
+shows "Off" while the desk is locked, and *"Hey Siri, turn off GenioDesk"* locks
+it. Check how the Home app behaves on your device: some apps turn a Television
+accessory on before changing its input, which here would unlock the keypad when
+you pick a preset while it is locked.
 
 ## Using Apple Home and Siri
 

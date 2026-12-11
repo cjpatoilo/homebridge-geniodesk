@@ -175,6 +175,73 @@ describe('PresetSelectorAccessory Child Lock', () => {
   });
 });
 
+describe('PresetSelectorAccessory Child Lock on power', () => {
+  function powerSetup(initial = false) {
+    const api = createApi();
+    const log = createLog();
+    const accessory = new FakePlatformAccessory('Office', selectorAccessoryUuid(api, 'desk1', 'set-top-box'));
+    const childLock = {
+      readChildLock: vi.fn(async () => initial),
+      setChildLock: vi.fn(async () => undefined),
+    };
+    const activator = { activatePreset: vi.fn(async () => undefined) };
+    const selector = new PresetSelectorAccessory(accessory as unknown as PlatformAccessory, 'desk1', {
+      api, log, activator, childLock, childLockControl: 'power', childLockRefreshMs: 30_000,
+    });
+    selector.update(DESK);
+    const tv = accessory.getService(hap.Service.Television)!;
+    return {
+      accessory, selector, childLock, activator, log,
+      active: tv.getCharacteristic(hap.Characteristic.Active),
+      identifier: tv.getCharacteristic(hap.Characteristic.ActiveIdentifier),
+    };
+  }
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('has no separate switch', () => {
+    const { accessory } = powerSetup();
+    expect(accessory.getServiceById(hap.Service.Switch, 'child-lock')).toBeUndefined();
+  });
+
+  it('reports off while locked and on while unlocked', async () => {
+    const { selector, active } = powerSetup(true);
+    await selector.refreshChildLock(true);
+    expect(active.value).toBe(hap.Characteristic.Active.INACTIVE);
+    await expect(active.handleGetRequest()).resolves.toBe(hap.Characteristic.Active.INACTIVE);
+  });
+
+  it('locks on power off and unlocks on power on, without moving the desk', async () => {
+    const { active, childLock, activator, selector } = powerSetup();
+    await active.handleSetRequest(hap.Characteristic.Active.INACTIVE);
+    expect(childLock.setChildLock).toHaveBeenLastCalledWith('desk1', true);
+    expect(selector.childLockState).toBe(true);
+    await active.handleSetRequest(hap.Characteristic.Active.ACTIVE);
+    expect(childLock.setChildLock).toHaveBeenLastCalledWith('desk1', false);
+    expect(activator.activatePreset).not.toHaveBeenCalled();
+  });
+
+  it('reverts the power state when the command fails', async () => {
+    vi.useFakeTimers();
+    const { active, childLock, selector } = powerSetup();
+    childLock.setChildLock.mockRejectedValueOnce(new CommandOutcomeUnknownError('timeout'));
+    await expect(active.handleSetRequest(hap.Characteristic.Active.INACTIVE)).rejects.toBe(hap.HAPStatus.SERVICE_COMMUNICATION_FAILURE);
+    expect(selector.childLockState).toBe(false);
+    vi.runAllTimers();
+    expect(active.value).toBe(hap.Characteristic.Active.ACTIVE);
+  });
+
+  it('still recalls presets while locked', async () => {
+    const { selector, identifier, activator, childLock } = powerSetup(true);
+    await selector.refreshChildLock(true);
+    await identifier.handleSetRequest(2);
+    expect(activator.activatePreset).toHaveBeenCalledWith('desk1', 2);
+    expect(childLock.setChildLock).not.toHaveBeenCalled();
+  });
+});
+
 describe('selector helpers', () => {
   it('maps icons to media categories, defaulting to a set-top box', () => {
     const api = createApi();

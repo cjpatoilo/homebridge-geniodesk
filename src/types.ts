@@ -92,12 +92,16 @@ export type DisplayMode = 'switches' | 'selector';
 /** Icon (HAP category) of the selector accessory. Only media categories render a Television picker. */
 export type SelectorIcon = 'set-top-box' | 'audio-receiver' | 'streaming-stick' | 'speaker' | 'television';
 
+/** How the selector exposes the keypad lock. */
+export type ChildLockControl = 'switch' | 'power';
+
 export interface GenioDeskConfig {
   readonly name: string;
   readonly display: DisplayMode;
   readonly selectorIcon: SelectorIcon;
   /** Show a Child Lock switch on the selector when the desk supports it. */
   readonly childLock: boolean;
+  readonly childLockControl: ChildLockControl;
   readonly credentials: TuyaCredentials;
   readonly presetNames: Partial<Record<PresetNumber, string>>;
   readonly devices: readonly DeviceConfig[];

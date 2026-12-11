@@ -189,7 +189,13 @@ export class GenioDeskPlatform implements DynamicPlatformPlugin {
       selectorCategory(this.api, icon),
     );
     const childLock = desk.hasChildLock && this.config.childLock ? this.service : undefined;
-    const selector = new PresetSelectorAccessory(accessory, desk.id, { api: this.api, log: this.log, activator: this.service, childLock });
+    const selector = new PresetSelectorAccessory(accessory, desk.id, {
+      api: this.api,
+      log: this.log,
+      activator: this.service,
+      childLock,
+      childLockControl: this.config.childLockControl,
+    });
     selector.update(desk);
     void selector.refreshChildLock(true);
     this.selectors.set(desk.id, selector);

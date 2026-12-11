@@ -93,6 +93,17 @@
         "description": "Adds a switch to the selector that locks the desk's physical keypad (for desks that support it). It never moves the desk.",
         "condition": { "functionBody": "return model.display === 'selector';" }
       },
+      "childLockControl": {
+        "title": "Child Lock control",
+        "type": "string",
+        "default": "switch",
+        "description": "Power button: the selector's power is the lock (on = unlocked, off = locked), with no separate switch.",
+        "oneOf": [
+          { "title": "Separate switch", "enum": ["switch"] },
+          { "title": "Power button (on = unlocked, off = locked)", "enum": ["power"] }
+        ],
+        "condition": { "functionBody": "return model.display === 'selector' && model.childLock !== false;" }
+      },
       "presetNames": {
         "title": "Memory Preset Names",
         "type": "object",
@@ -145,7 +156,7 @@
       "type": "fieldset",
       "title": "Memory Presets",
       "expandable": true,
-      "items": ["display", "selectorIcon", "childLock", "presetNames.memory1", "presetNames.memory2", "presetNames.memory3", "presetNames.memory4"]
+      "items": ["display", "selectorIcon", "childLock", "childLockControl", "presetNames.memory1", "presetNames.memory2", "presetNames.memory3", "presetNames.memory4"]
     },
     {
       "type": "fieldset",
