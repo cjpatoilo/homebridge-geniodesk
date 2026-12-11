@@ -6,7 +6,17 @@ import registerPlugin from './index.js';
 import { TuyaCloudTransport } from './adapters/tuya.js';
 import { GenioDeskPlatform } from './platform.js';
 import { PLATFORM_NAME, PLUGIN_NAME } from './settings.js';
-import { allLogOutput, BASE_CONFIG, createApi, createLog, FakePlatformAccessory, FakeTransport, geniodesk, hap } from './test-helpers.js';
+import {
+  allLogOutput,
+  BASE_CONFIG,
+  createApi,
+  createLog,
+  FakePlatformAccessory,
+  FakeTransport,
+  GENIODESK_FUNCTIONS,
+  geniodesk,
+  hap,
+} from './test-helpers.js';
 
 const CONFIG: PlatformConfig = { ...BASE_CONFIG, presetNames: { memory1: 'Sitting', memory2: 'Standing' } };
 
@@ -98,10 +108,14 @@ describe('GenioDeskPlatform', () => {
     expect(transport.sendCommand).toHaveBeenCalledWith('desk1', { code: 'child_lock', value: false });
   });
 
-  it('keeps power cosmetic when Child Lock is disabled', async () => {
+  it('keeps power cosmetic on desks without the child_lock data point', async () => {
     const transport = new FakeTransport();
     transport.devices = [geniodesk('desk1')];
-    const { api, platform } = start({ transport, config: { ...CONFIG, childLock: false } });
+    transport.functions.set(
+      'desk1',
+      GENIODESK_FUNCTIONS.filter((fn) => fn.code !== 'child_lock'),
+    );
+    const { api, platform } = start({ transport });
     await platform.discover();
 
     const active = television(published(api)[0]!).getCharacteristic(hap.Characteristic.Active);

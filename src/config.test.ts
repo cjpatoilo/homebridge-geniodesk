@@ -75,12 +75,7 @@ describe('defaultEndpoint', () => {
 
   it('rejects unknown icons and ignores options from earlier versions', () => {
     expect(() => parseConfig({ ...BASE_CONFIG, selectorIcon: 'desk' })).toThrow(ConfigError);
-    expect(() => parseConfig({ ...BASE_CONFIG, display: 'switches', childLockControl: 'switch' })).not.toThrow();
-  });
-
-  it('enables Child Lock unless set to false', () => {
-    expect(parseConfig(BASE_CONFIG).childLock).toBe(true);
-    expect(parseConfig({ ...BASE_CONFIG, childLock: false }).childLock).toBe(false);
+    expect(() => parseConfig({ ...BASE_CONFIG, display: 'switches', childLockControl: 'switch', childLock: false })).not.toThrow();
   });
 
   it('ignores empty placeholder rows saved by the Homebridge UI', () => {

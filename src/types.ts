@@ -92,8 +92,6 @@ export type SelectorIcon = 'set-top-box' | 'audio-receiver' | 'streaming-stick' 
 export interface GenioDeskConfig {
   readonly name: string;
   readonly selectorIcon: SelectorIcon;
-  /** Use the selector's power state as the keypad lock when the desk supports it. */
-  readonly childLock: boolean;
   readonly credentials: TuyaCredentials;
   readonly presetNames: Partial<Record<PresetNumber, string>>;
   readonly devices: readonly DeviceConfig[];

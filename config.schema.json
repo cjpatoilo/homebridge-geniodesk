@@ -75,12 +75,6 @@
           { "title": "Television", "enum": ["television"] }
         ]
       },
-      "childLock": {
-        "title": "Child Lock on the power button",
-        "type": "boolean",
-        "default": true,
-        "description": "Adds a switch to the selector that locks the desk's physical keypad (for desks that support it). It never moves the desk."
-      },
       "presetNames": {
         "title": "Memory Preset Names",
         "type": "object",
@@ -138,7 +132,7 @@
       "type": "fieldset",
       "title": "Memory Presets",
       "expandable": true,
-      "items": ["selectorIcon", "childLock", "presetNames.memory1", "presetNames.memory2", "presetNames.memory3", "presetNames.memory4"]
+      "items": ["selectorIcon", "presetNames.memory1", "presetNames.memory2", "presetNames.memory3", "presetNames.memory4"]
     },
     {
       "type": "fieldset",

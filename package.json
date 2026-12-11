@@ -1,7 +1,7 @@
 {
   "name": "homebridge-geniodesk",
   "displayName": "Homebridge GenioDesk",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Homebridge plugin for GenioDesk smart standing desks.",
   "keywords": [
     "geniodesk",

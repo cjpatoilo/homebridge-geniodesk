@@ -4,7 +4,7 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.2.0] - 2026-12-11
 
 ### Added
 
@@ -12,6 +12,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- Shorter readme, focused on installing, configuring and using the plugin.
+- Removed the `childLock` option. The power button is always the Child Lock on desks with the `child_lock` data point; an old `childLock` value is ignored.
 - Documented and recorded on hardware that choosing a preset while the keypad is locked does not turn the power on, so the Child Lock stays on.
 
 ## [0.1.0] - 2026-12-11
@@ -31,5 +33,6 @@ Published as `homebridge-geniodesk`.
 - Empty placeholder rows in `devices`, as saved by the Homebridge UI form, are ignored.
 - Homebridge UI configuration schema, `funding` links for the Homebridge UI donate button, a Homebridge Verified requirements checklist, CI (Node.js 22, 24 and 26; Homebridge 1.x and 2.x), tag-based npm release workflow with provenance, Dependabot, issue and pull request templates, tests next to the code with 100% coverage enforced, oxfmt formatting and oxlint linting with a pre-commit hook, ADR, and hardware validation checklist.
 
-[Unreleased]: https://github.com/cjpatoilo/homebridge-geniodesk/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/cjpatoilo/homebridge-geniodesk/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/cjpatoilo/homebridge-geniodesk/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/cjpatoilo/homebridge-geniodesk/releases/tag/v0.1.0
