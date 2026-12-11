@@ -233,4 +233,16 @@ describe('Child Lock', () => {
     await expect(service.readChildLock('other')).rejects.toBeInstanceOf(DeskNotReadyError);
     expect(transport.sendCommand).not.toHaveBeenCalled();
   });
+
+  describe('desk lookup', () => {
+    it('returns discovered desks only', async () => {
+      const transport = new FakeTransport();
+      transport.devices = [geniodesk('desk1')];
+      const service = new GenioDeskService(transport);
+      expect(service.getDesk('desk1')).toBeUndefined();
+      await service.discover(NO_OPTIONS);
+      expect(service.getDesk('desk1')).toMatchObject({ id: 'desk1', model: 'PRO Smart' });
+      expect(service.getDesk('other')).toBeUndefined();
+    });
+  });
 });

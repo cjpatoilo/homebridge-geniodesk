@@ -65,7 +65,7 @@ npm run build       # Compile to dist/
 npm run check       # All of the above
 ```
 
-Tests live next to the code they test (`src/config.ts` and `src/config.test.ts`); shared fakes are in `src/test-helpers.ts`. Neither is published. Coverage thresholds are enforced: they only go up, and the goal is 100%.
+Tests live next to the code they test (`src/config.ts` and `src/config.test.ts`); shared fakes are in `src/test-helpers.ts`. Neither is published. Coverage must stay at 100% (statements, branches, functions and lines): `npm test` fails otherwise.
 
 Tests load HAP-NodeJS through the installed Homebridge (`src/test-helpers.ts`), so never import `@homebridge/hap-nodejs` or `hap-nodejs` directly in tests.
 

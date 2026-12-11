@@ -182,11 +182,9 @@ export class PresetSelectorAccessory {
     return this.locked ? Active.INACTIVE : Active.ACTIVE;
   }
 
-  /** Mirrors the cached lock state to whichever characteristic represents it. */
+  /** Mirrors the cached lock state to the power state. Only called when Child Lock is enabled. */
   private pushLockState(): void {
-    if (this.lockOnPower) {
-      this.television.updateCharacteristic(this.options.api.hap.Characteristic.Active, this.activeValue());
-    }
+    this.television.updateCharacteristic(this.options.api.hap.Characteristic.Active, this.activeValue());
   }
 
   get selectedPreset(): PresetNumber {

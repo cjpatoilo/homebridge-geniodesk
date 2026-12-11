@@ -90,33 +90,30 @@ export class GenioDeskPlatform implements DynamicPlatformPlugin {
       }
       for (const desk of result.desks) {
         this.log.info(`Found ${desk.model} "${desk.name}" (${desk.id}).`);
-        this.synchronizeSelector(desk);
+        this.synchronizeSelector(desk, this.config, this.service);
       }
     } catch (error) {
       this.handleDiscoveryError(error);
     }
   }
 
-  private synchronizeSelector(desk: Desk): void {
+  private synchronizeSelector(desk: Desk, config: GenioDeskConfig, service: GenioDeskService): void {
     const existing = this.selectors.get(desk.id);
     if (existing) {
       existing.update(desk);
       return;
     }
-    if (!this.config || !this.service) {
-      return;
-    }
-    const icon = this.config.selectorIcon;
+    const icon = config.selectorIcon;
     const accessory = new this.api.platformAccessory(
       desk.name,
       selectorAccessoryUuid(this.api, desk.id, icon),
       selectorCategory(this.api, icon),
     );
-    const childLock = desk.hasChildLock && this.config.childLock ? this.service : undefined;
+    const childLock = desk.hasChildLock && config.childLock ? service : undefined;
     const selector = new PresetSelectorAccessory(accessory, desk.id, {
       api: this.api,
       log: this.log,
-      activator: this.service,
+      activator: service,
       childLock,
     });
     selector.update(desk);

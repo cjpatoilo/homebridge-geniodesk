@@ -90,4 +90,9 @@ describe('defaultEndpoint', () => {
     });
     expect(config.devices).toEqual([{ id: 'abc123', name: undefined, presetNames: {}, exclude: false }]);
   });
+
+  it('rejects devices that are not an array and defaults the platform name', () => {
+    expect(() => parseConfig({ ...BASE_CONFIG, devices: { id: 'abc' } })).toThrow(/must be an array/);
+    expect(parseConfig({ ...BASE_CONFIG, name: undefined }).name).toBe('GenioDesk');
+  });
 });
