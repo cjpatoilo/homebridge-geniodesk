@@ -80,6 +80,13 @@ function parsePresetNames(value: unknown): Partial<Record<PresetNumber, string>>
   return names;
 }
 
+/** True when a `devices` row carries no settings at all (a Homebridge UI placeholder). */
+function isEmptyDeviceEntry(record: Record<string, unknown>): boolean {
+  return optionalString(record.name) === undefined
+    && Object.keys(parsePresetNames(record.presetNames)).length === 0
+    && record.exclude !== true;
+}
+
 function parseDevices(value: unknown): DeviceConfig[] {
   if (value === undefined) {
     return [];
@@ -93,6 +100,11 @@ function parseDevices(value: unknown): DeviceConfig[] {
     const record = (entry ?? {}) as Record<string, unknown>;
     const id = optionalString(record.id);
     if (!id) {
+      // The Homebridge UI form can save placeholder rows such as `{ "exclude": false }`.
+      // Ignore rows that set nothing; reject rows that look intended but lack an ID.
+      if (isEmptyDeviceEntry(record)) {
+        continue;
+      }
       throw new ConfigError('Every entry in "devices" needs an "id".');
     }
     if (seen.has(id)) {

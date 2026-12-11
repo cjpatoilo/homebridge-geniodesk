@@ -45,6 +45,8 @@ describe('parseConfig', () => {
   it('rejects duplicate or missing device IDs', () => {
     expect(() => parseConfig({ ...BASE_CONFIG, devices: [{ id: 'a' }, { id: 'a' }] })).toThrow(/more than once/);
     expect(() => parseConfig({ ...BASE_CONFIG, devices: [{ name: 'x' }] })).toThrow(/id/);
+    expect(() => parseConfig({ ...BASE_CONFIG, devices: [{ exclude: true }] })).toThrow(/id/);
+    expect(() => parseConfig({ ...BASE_CONFIG, devices: [{ presetNames: { memory1: 'Sitting' } }] })).toThrow(/id/);
   });
 });
 
@@ -76,4 +78,12 @@ describe('defaultEndpoint', () => {
     expect(parseConfig({ ...BASE_CONFIG, childLock: false }).childLock).toBe(false);
   });
 
+
+  it('ignores empty placeholder rows saved by the Homebridge UI', () => {
+    const config = parseConfig({
+      ...BASE_CONFIG,
+      devices: [{ exclude: false }, {}, null, { presetNames: {} }, { name: ' ', presetNames: { memory1: '' } }, { id: 'abc123' }],
+    });
+    expect(config.devices).toEqual([{ id: 'abc123', name: undefined, presetNames: {}, exclude: false }]);
+  });
 });
