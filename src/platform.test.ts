@@ -1,11 +1,11 @@
 import type { PlatformAccessory, PlatformConfig } from 'homebridge';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { AuthenticationError, CloudUnavailableError } from '../src/errors.js';
-import registerPlugin from '../src/index.js';
-import { GenioDeskPlatform } from '../src/platform.js';
-import { PLATFORM_NAME, PLUGIN_NAME } from '../src/settings.js';
-import { allLogOutput, BASE_CONFIG, createApi, createLog, FakePlatformAccessory, FakeTransport, geniodesk, hap } from './helpers.js';
+import { AuthenticationError, CloudUnavailableError } from './errors.js';
+import registerPlugin from './index.js';
+import { GenioDeskPlatform } from './platform.js';
+import { PLATFORM_NAME, PLUGIN_NAME } from './settings.js';
+import { allLogOutput, BASE_CONFIG, createApi, createLog, FakePlatformAccessory, FakeTransport, geniodesk, hap } from './test-helpers.js';
 
 const CONFIG: PlatformConfig = { ...BASE_CONFIG, presetNames: { memory1: 'Sitting', memory2: 'Standing' } };
 

@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url';
 import type { API, Logging, PlatformConfig } from 'homebridge';
 import { vi } from 'vitest';
 
-import type { DataPointCommand, DataPointSpec, DataPointStatus, DeskTransport, DeviceInfo } from '../src/types.js';
+import type { DataPointCommand, DataPointSpec, DataPointStatus, DeskTransport, DeviceInfo } from './types.js';
 
 export type HAP = API['hap'];
 type HapService = InstanceType<HAP['Service']>;

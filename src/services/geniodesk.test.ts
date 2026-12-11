@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { DeskBusyError, DeskNotReadyError, DeviceOfflineError } from '../src/errors.js';
-import { GenioDeskService, hasChildLockSchema, hasMemorySchema, presetCommand, resolvePresetNames } from '../src/services/geniodesk.js';
-import { deferred, FakeTransport, GENIODESK_FUNCTIONS, geniodesk } from './helpers.js';
+import { DeskBusyError, DeskNotReadyError, DeviceOfflineError } from '../errors.js';
+import { GenioDeskService, hasChildLockSchema, hasMemorySchema, presetCommand, resolvePresetNames } from './geniodesk.js';
+import { deferred, FakeTransport, GENIODESK_FUNCTIONS, geniodesk } from '../test-helpers.js';
 
 const NO_OPTIONS = { presetNames: {}, devices: [] };
 

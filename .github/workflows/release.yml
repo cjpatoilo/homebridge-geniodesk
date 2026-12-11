@@ -61,8 +61,8 @@ jobs:
             found && /^## \[/ { exit }
             found && /^\[[^]]+\]: / { exit }
             found { print }
-          ' CHANGELOG.md > release-notes.md
+          ' changelog.md > release-notes.md
           if [ ! -s release-notes.md ]; then
-            echo "See CHANGELOG.md." > release-notes.md
+            echo "See changelog.md." > release-notes.md
           fi
           gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file release-notes.md --verify-tag

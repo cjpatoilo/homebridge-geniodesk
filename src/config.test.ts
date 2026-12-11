@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { ConfigError, defaultEndpoint, parseConfig } from '../src/config.js';
-import { BASE_CONFIG } from './helpers.js';
+import { ConfigError, defaultEndpoint, parseConfig } from './config.js';
+import { BASE_CONFIG } from './test-helpers.js';
 
 describe('parseConfig', () => {
   it('accepts the minimal configuration with sensible defaults', () => {

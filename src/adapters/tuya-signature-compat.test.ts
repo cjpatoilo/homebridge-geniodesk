@@ -2,7 +2,7 @@ import { createRequire } from 'node:module';
 
 import { describe, expect, it } from 'vitest';
 
-import { buildStringToSign, computeSignature } from '../src/adapters/tuya-client.js';
+import { buildStringToSign, computeSignature } from './tuya-client.js';
 
 /*
  * Compatibility test against the pinned upstream implementation

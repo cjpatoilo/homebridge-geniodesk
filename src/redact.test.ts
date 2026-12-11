@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { redactObject, redactString } from '../src/redact.js';
+import { redactObject, redactString } from './redact.js';
 
 describe('redaction', () => {
   it('removes every occurrence of known secrets', () => {

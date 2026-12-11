@@ -1,11 +1,11 @@
 import type { PlatformAccessory } from 'homebridge';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { PresetActivator } from '../src/accessories/preset-selector.js';
-import { displayOrderTlv, PresetSelectorAccessory, selectorAccessoryUuid, selectorCategory } from '../src/accessories/preset-selector.js';
-import { CommandOutcomeUnknownError, DeskBusyError } from '../src/errors.js';
-import type { Desk } from '../src/types.js';
-import { createApi, createLog, FakePlatformAccessory, hap } from './helpers.js';
+import type { PresetActivator } from './preset-selector.js';
+import { displayOrderTlv, PresetSelectorAccessory, selectorAccessoryUuid, selectorCategory } from './preset-selector.js';
+import { CommandOutcomeUnknownError, DeskBusyError } from '../errors.js';
+import type { Desk } from '../types.js';
+import { createApi, createLog, FakePlatformAccessory, hap } from '../test-helpers.js';
 
 const DESK: Desk = {
   id: 'desk1',

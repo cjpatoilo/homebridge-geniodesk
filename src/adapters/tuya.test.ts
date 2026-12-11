@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import type { TuyaApi } from '../src/adapters/tuya.js';
-import { TuyaCloudTransport } from '../src/adapters/tuya.js';
-import { TuyaApiError } from '../src/errors.js';
+import type { TuyaApi } from './tuya.js';
+import { TuyaCloudTransport } from './tuya.js';
+import { TuyaApiError } from '../errors.js';
 
 function fakeApi(routes: Record<string, unknown>, commandResult: unknown = true) {
   const api = {

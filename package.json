@@ -27,9 +27,9 @@
     "dist/**/*.js",
     "dist/**/*.d.ts",
     "config.schema.json",
-    "CHANGELOG.md",
-    "LICENSE",
-    "README.md"
+    "changelog.md",
+    "license",
+    "readme.md"
   ],
   "engines": {
     "node": "^22.12.0 || ^24.0.0 || ^26.0.0",
@@ -39,10 +39,11 @@
     "build": "rimraf ./dist && tsc -p tsconfig.build.json",
     "lint": "eslint . --max-warnings=0",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
+    "test": "vitest run --coverage",
     "test:watch": "vitest",
     "check": "npm run lint && npm run typecheck && npm test && npm run build",
-    "prepublishOnly": "npm run check"
+    "prepublishOnly": "npm run check",
+    "prepare": "husky"
   },
   "publishConfig": {
     "access": "public"
@@ -51,11 +52,17 @@
     "@eslint/js": "^10.0.1",
     "@homebridge-plugins/homebridge-tuya": "2.7.1",
     "@types/node": "^22.20.7",
+    "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^10.16.0",
     "homebridge": "^2.5.1",
+    "husky": "^9.1.7",
+    "lint-staged": "^16.4.0",
     "rimraf": "^6.1.4",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.74.0",
     "vitest": "^5.1.2"
+  },
+  "lint-staged": {
+    "*.{ts,js}": "eslint --fix --max-warnings=0"
   }
 }

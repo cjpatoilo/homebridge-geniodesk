@@ -2,16 +2,16 @@ import { createHash } from 'node:crypto';
 
 import { describe, expect, it, vi } from 'vitest';
 
-import type { FetchLike } from '../src/adapters/tuya-client.js';
-import { buildStringToSign, computeSignature, TuyaOpenApiClient } from '../src/adapters/tuya-client.js';
+import type { FetchLike } from './tuya-client.js';
+import { buildStringToSign, computeSignature, TuyaOpenApiClient } from './tuya-client.js';
 import {
   AuthenticationError,
   CloudUnavailableError,
   CommandOutcomeUnknownError,
   DeviceOfflineError,
   TuyaApiError,
-} from '../src/errors.js';
-import type { TuyaCredentials } from '../src/types.js';
+} from '../errors.js';
+import type { TuyaCredentials } from '../types.js';
 
 const CREDENTIALS: TuyaCredentials = {
   accessId: 'test-access-id-123',

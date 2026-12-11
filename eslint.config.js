@@ -32,7 +32,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['tests/**/*.ts'],
+    files: ['src/**/*.test.ts', 'src/test-helpers.ts'],
     rules: {
       'max-len': 'off',
     },
