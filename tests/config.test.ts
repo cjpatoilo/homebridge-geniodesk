@@ -82,4 +82,10 @@ describe('defaultEndpoint', () => {
     expect(parseConfig(BASE_CONFIG).childLock).toBe(true);
     expect(parseConfig({ ...BASE_CONFIG, childLock: false }).childLock).toBe(false);
   });
+
+  it('parses childLockControl', () => {
+    expect(parseConfig(BASE_CONFIG).childLockControl).toBe('switch');
+    expect(parseConfig({ ...BASE_CONFIG, childLockControl: 'power' }).childLockControl).toBe('power');
+    expect(() => parseConfig({ ...BASE_CONFIG, childLockControl: 'button' })).toThrow(ConfigError);
+  });
 });

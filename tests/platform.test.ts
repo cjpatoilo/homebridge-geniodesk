@@ -239,6 +239,18 @@ describe('GenioDeskPlatform', () => {
       expect(transport.sendCommand).toHaveBeenCalledWith('desk1', { code: 'child_lock', value: false });
     });
 
+    it('maps the Child Lock to the power state when configured', async () => {
+      const transport = new FakeTransport();
+      transport.devices = [geniodesk('desk1')];
+      const { api, platform } = start({ transport, config: { ...SELECTOR_CONFIG, childLockControl: 'power' } });
+      await platform.discover();
+      const accessory = published(api)[0]!;
+      expect(accessory.getServiceById(hap.Service.Switch, 'child-lock')).toBeUndefined();
+      await accessory.getService(hap.Service.Television)!.getCharacteristic(hap.Characteristic.Active)
+        .handleSetRequest(hap.Characteristic.Active.INACTIVE);
+      expect(transport.sendCommand).toHaveBeenCalledWith('desk1', { code: 'child_lock', value: true });
+    });
+
     it('omits the Child Lock switch when disabled in the config', async () => {
       const transport = new FakeTransport();
       transport.devices = [geniodesk('desk1')];

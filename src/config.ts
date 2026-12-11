@@ -1,7 +1,7 @@
 import type { PlatformConfig } from 'homebridge';
 
 import { PRESET_NUMBERS } from './constants.js';
-import type { DeviceConfig, DisplayMode, GenioDeskConfig, PresetNumber, SelectorIcon, TuyaEndpoint } from './types.js';
+import type { ChildLockControl, DeviceConfig, DisplayMode, GenioDeskConfig, PresetNumber, SelectorIcon, TuyaEndpoint } from './types.js';
 
 export const TUYA_ENDPOINTS: readonly TuyaEndpoint[] = [
   'https://openapi.tuyaus.com',
@@ -46,6 +46,8 @@ export function defaultEndpoint(countryCode: number): TuyaEndpoint {
 
 export const DISPLAY_MODES: readonly DisplayMode[] = ['switches', 'selector'];
 export const SELECTOR_ICONS: readonly SelectorIcon[] = ['set-top-box', 'audio-receiver', 'streaming-stick', 'speaker', 'television'];
+
+export const CHILD_LOCK_CONTROLS: readonly ChildLockControl[] = ['switch', 'power'];
 
 export class ConfigError extends Error {
   constructor(message: string) {
@@ -143,11 +145,17 @@ export function parseConfig(config: PlatformConfig): GenioDeskConfig {
     throw new ConfigError(`"selectorIcon" must be one of: ${SELECTOR_ICONS.join(', ')}.`);
   }
 
+  const childLockControl = optionalString(config.childLockControl) ?? 'switch';
+  if (!CHILD_LOCK_CONTROLS.includes(childLockControl as ChildLockControl)) {
+    throw new ConfigError(`"childLockControl" must be one of: ${CHILD_LOCK_CONTROLS.join(', ')}.`);
+  }
+
   return {
     name: optionalString(config.name) ?? 'GenioDesk',
     display: display as DisplayMode,
     selectorIcon: selectorIcon as SelectorIcon,
     childLock: config.childLock !== false,
+    childLockControl: childLockControl as ChildLockControl,
     credentials: {
       accessId,
       accessKey,
