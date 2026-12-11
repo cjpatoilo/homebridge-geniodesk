@@ -48,7 +48,21 @@ jobs:
       - name: Lint, type check, test and build
         run: npm run check
 
+      # A version published by hand (such as the first release, before trusted
+      # publishing can be configured) is not published again; the GitHub release
+      # is still created.
+      - name: Check whether this version is already on npm
+        id: npm
+        run: |
+          if npm view "$(node -p "require('./package.json').name")@${GITHUB_REF_NAME#v}" version >/dev/null 2>&1; then
+            echo "published=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::${GITHUB_REF_NAME#v} is already on npm; skipping publish."
+          else
+            echo "published=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Publish
+        if: steps.npm.outputs.published == 'false'
         run: npm publish --provenance --access public
 
       - name: Create GitHub release from the changelog

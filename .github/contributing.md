@@ -103,7 +103,7 @@ Releases are published to npm by the [Release workflow](workflows/release.yml) w
 1. Run `npm version x.y.z --no-git-tag-version`, open a pull request and merge it.
 1. Tag the merge commit and push the tag: `git tag vx.y.z && git push origin vx.y.z`.
 
-The tag must match the `package.json` version, or the workflow stops before publishing.
+The tag must match the `package.json` version, or the workflow stops before publishing. If the version is already on npm (for example, published by hand), the workflow skips publishing and only creates the GitHub release.
 
 ## Reporting a New Compatible Desk
 
