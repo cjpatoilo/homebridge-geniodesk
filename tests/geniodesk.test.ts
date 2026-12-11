@@ -7,7 +7,12 @@ import { deferred, FakeTransport, GENIODESK_FUNCTIONS, geniodesk } from './helpe
 const NO_OPTIONS = { presetNames: {}, devices: [] };
 
 describe('memory preset mapping', () => {
-  it.each([[1, 'level_1'], [2, 'level_2'], [3, 'level_3'], [4, 'level_4']] as const)('maps memory %i to %s', (preset, value) => {
+  it.each([
+    [1, 'level_1'],
+    [2, 'level_2'],
+    [3, 'level_3'],
+    [4, 'level_4'],
+  ] as const)('maps memory %i to %s', (preset, value) => {
     expect(presetCommand(preset)).toEqual({ code: 'level', value });
   });
 
@@ -96,7 +101,10 @@ describe('configured devices', () => {
     transport.devices = [geniodesk('desk1')];
     const result = await new GenioDeskService(transport).discover({
       presetNames: {},
-      devices: [{ id: 'missing', presetNames: {}, exclude: false }, { id: 'gone', presetNames: {}, exclude: true }],
+      devices: [
+        { id: 'missing', presetNames: {}, exclude: false },
+        { id: 'gone', presetNames: {}, exclude: true },
+      ],
     });
     expect(result.skipped).toEqual([{ id: 'missing', name: 'missing', reason: 'not found in the linked Tuya account' }]);
   });
@@ -179,7 +187,10 @@ describe('Child Lock', () => {
 
   it('reads the state from the device status', async () => {
     const transport = new FakeTransport();
-    transport.status.set('desk1', [{ code: 'level', value: 'level_1' }, { code: 'child_lock', value: true }]);
+    transport.status.set('desk1', [
+      { code: 'level', value: 'level_1' },
+      { code: 'child_lock', value: true },
+    ]);
     const { service } = await discovered(transport);
     await expect(service.readChildLock('desk1')).resolves.toBe(true);
     expect(transport.sendCommand).not.toHaveBeenCalled();
@@ -213,7 +224,10 @@ describe('Child Lock', () => {
 
   it('refuses desks without the data point or not yet discovered', async () => {
     const transport = new FakeTransport();
-    transport.functions.set('desk1', GENIODESK_FUNCTIONS.filter((fn) => fn.code !== 'child_lock'));
+    transport.functions.set(
+      'desk1',
+      GENIODESK_FUNCTIONS.filter((fn) => fn.code !== 'child_lock'),
+    );
     const { service } = await discovered(transport);
     await expect(service.setChildLock('desk1', true)).rejects.toBeInstanceOf(DeskNotReadyError);
     await expect(service.readChildLock('other')).rejects.toBeInstanceOf(DeskNotReadyError);

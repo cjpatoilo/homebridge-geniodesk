@@ -8,14 +8,20 @@ export class GenioDeskError extends Error {
 
 /** Credentials were rejected or the Tuya project is misconfigured. */
 export class AuthenticationError extends GenioDeskError {
-  constructor(message: string, readonly code?: number | string) {
+  constructor(
+    message: string,
+    readonly code?: number | string,
+  ) {
     super(message);
   }
 }
 
 /** Tuya Cloud responded with a business error. */
 export class TuyaApiError extends GenioDeskError {
-  constructor(message: string, readonly code: number | string) {
+  constructor(
+    message: string,
+    readonly code: number | string,
+  ) {
     super(message);
   }
 }

@@ -46,8 +46,9 @@ export class GenioDeskPlatform implements DynamicPlatformPlugin {
     }
 
     if (this.config) {
-      const createTransport = dependencies.createTransport
-        ?? ((config, log) => TuyaCloudTransport.create(config.credentials, { debug: (message) => log.debug(message) }));
+      const createTransport =
+        dependencies.createTransport ??
+        ((config, log) => TuyaCloudTransport.create(config.credentials, { debug: (message) => log.debug(message) }));
       this.service = new GenioDeskService(createTransport(this.config, this.log));
     }
 

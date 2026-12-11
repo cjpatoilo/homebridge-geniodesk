@@ -25,8 +25,8 @@ async function loadHap(): Promise<HAP> {
     } catch {
       continue;
     }
-    const module = await import(pathToFileURL(entry).href) as HAP & { default?: HAP };
-    return module.Service ? module : module.default as HAP;
+    const module = (await import(pathToFileURL(entry).href)) as HAP & { default?: HAP };
+    return module.Service ? module : (module.default as HAP);
   }
   throw new Error('HAP-NodeJS not found next to the installed Homebridge.');
 }
@@ -38,7 +38,11 @@ export class FakePlatformAccessory<T = unknown> {
   readonly services: HapService[] = [new hap.Service.AccessoryInformation()];
   context = {} as T;
 
-  constructor(public displayName: string, public readonly UUID: string, public readonly category?: number) {}
+  constructor(
+    public displayName: string,
+    public readonly UUID: string,
+    public readonly category?: number,
+  ) {}
 
   getService(type: ServiceConstructor): HapService | undefined {
     return this.services.find((service) => service.UUID === type.UUID);

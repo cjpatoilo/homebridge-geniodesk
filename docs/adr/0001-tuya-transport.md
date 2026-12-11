@@ -36,12 +36,12 @@ Findings from inspecting the published 2.7.1 package (and 2.7.2-beta.9):
 
 ## Options considered
 
-| # | Strategy | Verdict |
-|---|----------|---------|
-| 1 | Reuse a public SDK / exported API | Not available (finding 1). |
-| 2 | Isolated adapter over upstream internals, pinned version | Technically possible for reads, but movement commands would inherit the 10× retry (finding 2). Working around it means calling private `_getSign`/`_getStringToSign` methods — more fragile than owning ~150 lines. Heavy runtime footprint (finding 3). |
-| 3 | Upstream contribution extracting a reusable client | Desirable long-term; cannot block this MVP. Proposed below. |
-| 4 | Minimal independent transport | **Selected**, with a compatibility test against upstream. |
+| #   | Strategy                                                 | Verdict                                                                                                                                                                                                                                                  |
+| --- | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Reuse a public SDK / exported API                        | Not available (finding 1).                                                                                                                                                                                                                               |
+| 2   | Isolated adapter over upstream internals, pinned version | Technically possible for reads, but movement commands would inherit the 10× retry (finding 2). Working around it means calling private `_getSign`/`_getStringToSign` methods — more fragile than owning ~150 lines. Heavy runtime footprint (finding 3). |
+| 3   | Upstream contribution extracting a reusable client       | Desirable long-term; cannot block this MVP. Proposed below.                                                                                                                                                                                              |
+| 4   | Minimal independent transport                            | **Selected**, with a compatibility test against upstream.                                                                                                                                                                                                |
 
 ## Decision
 

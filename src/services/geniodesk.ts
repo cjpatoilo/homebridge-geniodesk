@@ -127,10 +127,7 @@ export class GenioDeskService {
     return { desks, skipped };
   }
 
-  private async evaluate(
-    device: DeviceInfo,
-    config: DeviceConfig | undefined,
-  ): Promise<{ model: string; hasChildLock: boolean } | string> {
+  private async evaluate(device: DeviceInfo, config: DeviceConfig | undefined): Promise<{ model: string; hasChildLock: boolean } | string> {
     if (config?.exclude) {
       return 'excluded in the plugin configuration';
     }

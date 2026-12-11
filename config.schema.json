@@ -100,7 +100,12 @@
           "type": "object",
           "required": ["id"],
           "properties": {
-            "id": { "title": "Device ID", "type": "string", "pattern": "^[A-Za-z0-9_-]+$", "description": "Shown in the Homebridge log during discovery." },
+            "id": {
+              "title": "Device ID",
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]+$",
+              "description": "Shown in the Homebridge log during discovery."
+            },
             "name": { "title": "Desk Name", "type": "string" },
             "exclude": { "title": "Exclude this desk", "type": "boolean", "default": false },
             "presetNames": {
