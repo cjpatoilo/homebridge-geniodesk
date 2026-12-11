@@ -13,6 +13,10 @@ All notable changes to this project are documented here. The format follows
 - Best-effort support for Node.js 20.19+ with Homebridge 1.x (Node.js 20 is end of life; Homebridge 2.x requires Node.js 22.12+).
 - CI job for Node.js 20 against Homebridge 1.x.
 
+### Fixed
+
+- Empty rows in `devices` (such as `{ "exclude": false }`, saved by the Homebridge UI form) no longer stop the plugin with "Every entry in "devices" needs an "id"". Rows that set a name, preset names or `exclude: true` without an ID are still rejected.
+
 ### Changed
 
 - **Breaking:** the four memory preset switches are replaced by the preset selector. Cached switches are removed on startup; the selector must be added in the Home app with the bridge setup code.
