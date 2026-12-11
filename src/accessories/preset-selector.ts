@@ -2,8 +2,12 @@ import type { API, CharacteristicValue, Logging, PlatformAccessory, Service } fr
 
 import { CHILD_LOCK_REFRESH_MS, GENIODESK_MANUFACTURER, PRESET_NUMBERS } from '../constants.js';
 import { DeskBusyError, GenioDeskError } from '../errors.js';
-import type { ChildLockControl, Desk, PresetNumber, SelectorIcon } from '../types.js';
-import type { PresetActivator } from './memory-preset.js';
+import type { Desk, PresetNumber, SelectorIcon } from '../types.js';
+
+/** Recalls a memory preset. Implemented by `GenioDeskService`. */
+export interface PresetActivator {
+  activatePreset(deskId: string, preset: PresetNumber): Promise<void>;
+}
 
 /** Keypad lock operations. Neither call moves the desk. */
 export interface ChildLockController {
@@ -15,13 +19,11 @@ export interface PresetSelectorOptions {
   readonly api: API;
   readonly log: Logging;
   readonly activator: PresetActivator;
-  /** When set, the selector also controls the desk's keypad lock. */
-  readonly childLock?: ChildLockController;
   /**
-   * `switch` (default): a separate Child Lock switch.
-   * `power`: the selector's power state is the lock (on = unlocked, off = locked).
+   * When set, the selector's power state is the keypad lock (on = unlocked,
+   * off = locked). Otherwise power is cosmetic and always "on".
    */
-  readonly childLockControl?: ChildLockControl;
+  readonly childLock?: ChildLockController;
   readonly childLockRefreshMs?: number;
 }
 
@@ -61,8 +63,8 @@ function isPreset(value: CharacteristicValue): value is PresetNumber {
  * of a HomeKit Television service, which the Home app renders as a picker.
  *
  * - Choosing an input recalls that preset. Nothing is sent on creation or restore.
- * - The power state is cosmetic (always "on") unless `childLockControl` is
- *   `power`, where on = keypad unlocked and off = keypad locked. Power never
+ * - The power state is the keypad Child Lock: on = unlocked, off = locked.
+ *   Without Child Lock support it is cosmetic and always "on". Power never
  *   moves the desk.
  * - The selected input is the last preset recalled through HomeKit, not a
  *   measured desk position (the desk can also be moved from its keypad).
@@ -71,7 +73,6 @@ export class PresetSelectorAccessory {
   private readonly television: Service;
   private readonly inputs = new Map<PresetNumber, Service>();
   private selected: PresetNumber = 1;
-  private readonly lockSwitch: Service | undefined;
   private readonly lockOnPower: boolean;
   private locked = false;
   private lockReadAt = 0;
@@ -83,7 +84,7 @@ export class PresetSelectorAccessory {
     private readonly options: PresetSelectorOptions,
   ) {
     const { Service, Characteristic } = options.api.hap;
-    this.lockOnPower = options.childLock !== undefined && options.childLockControl === 'power';
+    this.lockOnPower = options.childLock !== undefined;
 
     this.television = accessory.getService(Service.Television) ?? accessory.addService(Service.Television);
     this.television.setCharacteristic(Characteristic.SleepDiscoveryMode, Characteristic.SleepDiscoveryMode.ALWAYS_DISCOVERABLE);
@@ -119,16 +120,6 @@ export class PresetSelectorAccessory {
       this.inputs.set(preset, input);
     }
 
-    if (options.childLock && !this.lockOnPower) {
-      this.lockSwitch = accessory.getServiceById(Service.Switch, 'child-lock')
-        ?? accessory.addService(Service.Switch, 'Child Lock', 'child-lock');
-      this.lockSwitch.getCharacteristic(Characteristic.On)
-        .onGet(() => {
-          void this.refreshChildLock();
-          return this.locked;
-        })
-        .onSet((value) => this.handleChildLock(value === true));
-    }
   }
 
   get childLockState(): boolean {
@@ -137,11 +128,11 @@ export class PresetSelectorAccessory {
 
   /**
    * Re-reads the keypad lock in the background, at most once per refresh window.
-   * HomeKit gets the cached value immediately; the switch updates when the read returns.
+   * HomeKit gets the cached value immediately; the power state updates when the read returns.
    */
   refreshChildLock(force = false): Promise<void> {
     const controller = this.options.childLock;
-    if (!controller || (!this.lockSwitch && !this.lockOnPower)) {
+    if (!controller) {
       return Promise.resolve();
     }
     const window = this.options.childLockRefreshMs ?? CHILD_LOCK_REFRESH_MS;
@@ -171,10 +162,8 @@ export class PresetSelectorAccessory {
 
   /** Mirrors the cached lock state to whichever characteristic represents it. */
   private pushLockState(): void {
-    const { Characteristic } = this.options.api.hap;
-    this.lockSwitch?.updateCharacteristic(Characteristic.On, this.locked);
     if (this.lockOnPower) {
-      this.television.updateCharacteristic(Characteristic.Active, this.activeValue());
+      this.television.updateCharacteristic(this.options.api.hap.Characteristic.Active, this.activeValue());
     }
   }
 
@@ -200,9 +189,6 @@ export class PresetSelectorAccessory {
       .setCharacteristic(Characteristic.Model, desk.model)
       .setCharacteristic(Characteristic.SerialNumber, desk.id)
       .setCharacteristic(Characteristic.Name, desk.name);
-    this.lockSwitch
-      ?.setCharacteristic(Characteristic.Name, `${desk.name} Child Lock`)
-      .setCharacteristic(Characteristic.ConfiguredName, `${desk.name} Child Lock`);
   }
 
   private async handleChildLock(locked: boolean): Promise<void> {

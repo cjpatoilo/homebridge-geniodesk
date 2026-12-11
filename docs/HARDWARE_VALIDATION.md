@@ -19,7 +19,7 @@ claimed until this checklist has been completed and the results recorded below.*
 ## A. Discovery (no movement expected)
 
 - [ ] A1. Start Homebridge. The log shows `Found PRO Smart "<name>" (<id>)`.
-- [ ] A2. Four switches appear in Apple Home, named per configuration.
+- [ ] A2. The log shows `Publishing preset selector`. Add it in Apple Home (*Add Accessory → More options…*); its four inputs are named per configuration.
 - [ ] A3. **The desk does not move** during startup or discovery.
 - [ ] A4. Record the device category and product ID from the log
       (expected: `sjz`, `ftbc8rp8ipksdfpv`). If different, record them here.
@@ -30,17 +30,17 @@ claimed until this checklist has been completed and the results recorded below.*
 
 For each memory N in 1..4:
 
-- [ ] B1. Start from a different height. Turn on "Memory N" in Apple Home.
+- [ ] B1. Start from a different height. Choose "Memory N" in the accessory's input picker.
 - [ ] B2. The desk moves to stored position N and stops by itself.
-- [ ] B3. The switch returns to off within ~1 second.
+- [ ] B3. The picker shows Memory N as the selected input.
 - [ ] B4. The log shows `Memory N recalled.`
 
 Then:
 
 - [ ] B5. Trigger the **same** preset again after the desk stops: the command is
       accepted (the desk stays or re-adjusts; no error).
-- [ ] B6. Turning a switch **off** (if HomeKit lets you while it is on) does not move the desk.
-- [ ] B7. Siri: "Hey Siri, turn on <preset name>" recalls the preset.
+- [ ] B6. Turning the power button off and on (Child Lock) does not move the desk.
+- [ ] B7. With the power off (keypad locked), choosing a preset still recalls it and the power stays off.
 - [ ] B8. While the desk is moving to one preset, trigger another preset.
       Record the controller's behaviour (stops / redirects / ignores):
       `__________`. The plugin must not queue a delayed movement.
@@ -51,21 +51,22 @@ Then:
       recall a preset. The controller stops/reverses as it does with the physical
       keypad.
 - [ ] C2. Height limits are respected (no movement beyond configured limits).
-- [ ] C3. Child lock (if enabled in the app): record whether remote recall is
-      blocked: `__________`.
+- [ ] C3. Child Lock: with the power off, the physical keypad does not move the desk;
+      with the power on, it does again. Changing the lock in the Tuya app shows up
+      in Apple Home within ~30 seconds of opening the accessory.
 - [ ] C4. Pressing the physical controller during a remote recall stops the desk.
 
 ## D. Failure handling
 
 - [ ] D1. Unplug the desk's power (or disconnect its Wi-Fi). Trigger a preset:
-      Apple Home shows "No Response"/error, the switch returns to off, and the log
+      Apple Home shows "No Response"/error, the picker keeps the previous input, and the log
       says the desk is offline. Restore power: **no delayed movement occurs**.
 - [ ] D2. Disconnect the Homebridge host from the internet. Trigger a preset: an
       error is shown, nothing moves after reconnecting.
-- [ ] D3. Start Homebridge without internet: cached switches remain, discovery
-      retries, no movement when connectivity returns.
+- [ ] D3. Start Homebridge without internet: discovery retries, the accessory is
+      published once connectivity returns, and nothing moves.
 - [ ] D4. Enter a wrong password: a clear authentication error is logged, no retries loop.
-- [ ] D5. Remove the desk from the Tuya app: after restart its switches are removed.
+- [ ] D5. Remove the desk from the Tuya app: after restart its accessory is no longer published (remove it in Apple Home).
 
 ## Results
 

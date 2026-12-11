@@ -61,21 +61,14 @@ describe('defaultEndpoint', () => {
     expect(defaultEndpoint(code)).toBe(endpoint);
   });
 
-  it('defaults to switches with a set-top-box selector icon', () => {
-    const config = parseConfig(BASE_CONFIG);
-    expect(config.display).toBe('switches');
-    expect(config.selectorIcon).toBe('set-top-box');
+  it('defaults to a set-top-box selector icon and accepts the others', () => {
+    expect(parseConfig(BASE_CONFIG).selectorIcon).toBe('set-top-box');
+    expect(parseConfig({ ...BASE_CONFIG, selectorIcon: 'speaker' }).selectorIcon).toBe('speaker');
   });
 
-  it('accepts the selector display mode and icon', () => {
-    const config = parseConfig({ ...BASE_CONFIG, display: 'selector', selectorIcon: 'speaker' });
-    expect(config.display).toBe('selector');
-    expect(config.selectorIcon).toBe('speaker');
-  });
-
-  it('rejects unknown display modes and icons', () => {
-    expect(() => parseConfig({ ...BASE_CONFIG, display: 'slider' })).toThrow(ConfigError);
+  it('rejects unknown icons and ignores options from earlier versions', () => {
     expect(() => parseConfig({ ...BASE_CONFIG, selectorIcon: 'desk' })).toThrow(ConfigError);
+    expect(() => parseConfig({ ...BASE_CONFIG, display: 'switches', childLockControl: 'switch' })).not.toThrow();
   });
 
   it('enables Child Lock unless set to false', () => {
@@ -83,9 +76,4 @@ describe('defaultEndpoint', () => {
     expect(parseConfig({ ...BASE_CONFIG, childLock: false }).childLock).toBe(false);
   });
 
-  it('parses childLockControl', () => {
-    expect(parseConfig(BASE_CONFIG).childLockControl).toBe('switch');
-    expect(parseConfig({ ...BASE_CONFIG, childLockControl: 'power' }).childLockControl).toBe('power');
-    expect(() => parseConfig({ ...BASE_CONFIG, childLockControl: 'button' })).toThrow(ConfigError);
-  });
 });
