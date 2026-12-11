@@ -60,6 +60,20 @@ Repeat the last four commands (after `git pull`) to update.
   diagnostics dumps. Redact them in issues and pull requests.
 - Use [Conventional Commits](https://www.conventionalcommits.org/) and English.
 
+## Releasing
+
+Releases are published to npm by the [Release workflow](.github/workflows/release.yml)
+when a version tag is pushed. It runs `npm run check`, publishes with npm
+trusted publishing and provenance (no npm token in the repository), and creates
+a GitHub release from the matching `CHANGELOG.md` section.
+
+1. Move the `CHANGELOG.md` entries into a new `## [x.y.z] - YYYY-MM-DD` section and update the links at the bottom.
+2. Run `npm version x.y.z --no-git-tag-version`, open a pull request and merge it.
+3. Tag the merge commit and push the tag: `git tag vx.y.z && git push origin vx.y.z`.
+
+The tag must match the `package.json` version, or the workflow stops before
+publishing.
+
 ## Reporting a new compatible desk
 
 Open an issue with the desk's Tuya **category**, **product ID** and the
