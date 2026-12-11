@@ -146,6 +146,7 @@ your app account's country code, username and password. Everything else is optio
 | `appSchema` | | `smartlife` (default) or `tuyaSmart`. |
 | `endpoint` | | Tuya data center URL. Derived from `countryCode` when omitted. |
 | `display` | | `switches` (default): four switches per desk. `selector`: one accessory per desk with a preset picker (see below). |
+| `childLock` | | Selector only. `true` (default) adds a Child Lock switch when the desk supports it. |
 | `selectorIcon` | | Icon of the selector: `set-top-box` (default), `audio-receiver`, `streaming-stick`, `speaker` or `television`. |
 | `presetNames.memory1`…`memory4` | | Names for the four presets. Default: `<desk name> Memory N`. |
 | `devices[]` | | Per-desk settings (see below). |
@@ -188,6 +189,15 @@ the Home app shows them as a picker.
 - Switching from `switches` to `selector` removes the four switches, and any
   automations that used them.
 - Siri works less naturally than with switches.
+
+**Child Lock.** When the desk declares the `child_lock` data point, the selector
+also has a *Child Lock* switch that locks the desk's physical keypad, so children
+cannot move it with the buttons. It is meant to block only the keypad; presets
+chosen in HomeKit are expected to keep working, but this has not been verified on
+every desk. The switch never moves the desk. Its state is read at startup and then
+again at most every 30 seconds when the Home app asks for it, so a change made
+on the desk itself can take a moment to show up. Set `"childLock": false` to
+hide it.
 
 ## Using Apple Home and Siri
 

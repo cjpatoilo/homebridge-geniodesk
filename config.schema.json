@@ -86,6 +86,13 @@
         ],
         "condition": { "functionBody": "return model.display === 'selector';" }
       },
+      "childLock": {
+        "title": "Show Child Lock switch",
+        "type": "boolean",
+        "default": true,
+        "description": "Adds a switch to the selector that locks the desk's physical keypad (for desks that support it). It never moves the desk.",
+        "condition": { "functionBody": "return model.display === 'selector';" }
+      },
       "presetNames": {
         "title": "Memory Preset Names",
         "type": "object",
@@ -138,7 +145,7 @@
       "type": "fieldset",
       "title": "Memory Presets",
       "expandable": true,
-      "items": ["display", "selectorIcon", "presetNames.memory1", "presetNames.memory2", "presetNames.memory3", "presetNames.memory4"]
+      "items": ["display", "selectorIcon", "childLock", "presetNames.memory1", "presetNames.memory2", "presetNames.memory3", "presetNames.memory4"]
     },
     {
       "type": "fieldset",

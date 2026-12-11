@@ -225,6 +225,29 @@ describe('GenioDeskPlatform', () => {
       expect(published(api)[0]!.category).toBe(hap.Categories.AUDIO_RECEIVER);
     });
 
+    it('adds a Child Lock switch by default and reads its state at startup', async () => {
+      const transport = new FakeTransport();
+      transport.devices = [geniodesk('desk1')];
+      transport.status.set('desk1', [{ code: 'child_lock', value: true }]);
+      const { api, platform } = start({ transport, config: SELECTOR_CONFIG });
+      await platform.discover();
+      await vi.waitFor(() => expect(transport.getDeviceStatus).toHaveBeenCalledWith('desk1'));
+
+      const lock = published(api)[0]!.getServiceById(hap.Service.Switch, 'child-lock')!;
+      await vi.waitFor(() => expect(lock.getCharacteristic(hap.Characteristic.On).value).toBe(true));
+      await lock.getCharacteristic(hap.Characteristic.On).handleSetRequest(false);
+      expect(transport.sendCommand).toHaveBeenCalledWith('desk1', { code: 'child_lock', value: false });
+    });
+
+    it('omits the Child Lock switch when disabled in the config', async () => {
+      const transport = new FakeTransport();
+      transport.devices = [geniodesk('desk1')];
+      const { api, platform } = start({ transport, config: { ...SELECTOR_CONFIG, childLock: false } });
+      await platform.discover();
+      expect(published(api)[0]!.getServiceById(hap.Service.Switch, 'child-lock')).toBeUndefined();
+      expect(transport.getDeviceStatus).not.toHaveBeenCalled();
+    });
+
     it('removes cached switches when switching to the selector', async () => {
       const transport = new FakeTransport();
       transport.devices = [geniodesk('desk1')];

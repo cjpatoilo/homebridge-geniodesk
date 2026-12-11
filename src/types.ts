@@ -7,6 +7,12 @@ export interface DataPointCommand {
   readonly value: string | number | boolean;
 }
 
+/** Current value of one data point, as reported by the device status. */
+export interface DataPointStatus {
+  readonly code: string;
+  readonly value: unknown;
+}
+
 /** Writable data point declared by the device specification ("functions"). */
 export interface DataPointSpec {
   readonly code: string;
@@ -36,6 +42,7 @@ export interface DeviceInfo {
 export interface DeskTransport {
   listDevices(): Promise<DeviceInfo[]>;
   getDeviceFunctions(deviceId: string): Promise<DataPointSpec[]>;
+  getDeviceStatus(deviceId: string): Promise<DataPointStatus[]>;
   sendCommand(deviceId: string, command: DataPointCommand): Promise<void>;
 }
 
@@ -49,6 +56,8 @@ export interface Desk {
   readonly model: string;
   readonly productId: string;
   readonly presetNames: PresetNames;
+  /** The desk declares a writable `child_lock` Boolean (keypad lock). */
+  readonly hasChildLock: boolean;
 }
 
 /** Tuya data center endpoints supported by the Tuya OpenAPI. */
@@ -87,6 +96,8 @@ export interface GenioDeskConfig {
   readonly name: string;
   readonly display: DisplayMode;
   readonly selectorIcon: SelectorIcon;
+  /** Show a Child Lock switch on the selector when the desk supports it. */
+  readonly childLock: boolean;
   readonly credentials: TuyaCredentials;
   readonly presetNames: Partial<Record<PresetNumber, string>>;
   readonly devices: readonly DeviceConfig[];

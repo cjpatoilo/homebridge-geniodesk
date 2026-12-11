@@ -23,6 +23,13 @@ export const UNVERIFIED_MODEL = 'Smart Desk (unverified)';
 export const MEMORY_DP_CODE = 'level';
 export const MEMORY_DP_TYPE = 'Enum';
 
+/** Tuya data point that locks the desk's physical keypad. Does not move the desk. */
+export const CHILD_LOCK_DP_CODE = 'child_lock';
+export const CHILD_LOCK_DP_TYPE = 'Boolean';
+
+/** The Child Lock state is re-read from Tuya Cloud at most this often, and only when HomeKit asks. */
+export const CHILD_LOCK_REFRESH_MS = 30_000;
+
 export const PRESET_NUMBERS: readonly PresetNumber[] = [1, 2, 3, 4];
 
 /** Maps a preset slot to its Tuya Enum value. */

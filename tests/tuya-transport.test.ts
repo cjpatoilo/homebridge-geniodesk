@@ -83,4 +83,18 @@ describe('TuyaCloudTransport', () => {
     await expect(transport.getDeviceFunctions('a/b')).rejects.toBeInstanceOf(TuyaApiError);
     expect(api.request).not.toHaveBeenCalled();
   });
+
+  it('reads the device status', async () => {
+    const api = fakeApi({ '/v1.0/devices/desk1/status': [{ code: 'child_lock', value: true }, { value: 'no code' }, { code: 'level', value: 'level_2' }] });
+    await expect(new TuyaCloudTransport(api).getDeviceStatus('desk1')).resolves.toEqual([
+      { code: 'child_lock', value: true },
+      { code: 'level', value: 'level_2' },
+    ]);
+  });
+
+  it('rejects invalid device IDs before reading status', async () => {
+    const api = fakeApi({});
+    await expect(new TuyaCloudTransport(api).getDeviceStatus('a/b')).rejects.toBeInstanceOf(TuyaApiError);
+    expect(api.get).not.toHaveBeenCalled();
+  });
 });

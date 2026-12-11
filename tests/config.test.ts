@@ -77,4 +77,9 @@ describe('defaultEndpoint', () => {
     expect(() => parseConfig({ ...BASE_CONFIG, display: 'slider' })).toThrow(ConfigError);
     expect(() => parseConfig({ ...BASE_CONFIG, selectorIcon: 'desk' })).toThrow(ConfigError);
   });
+
+  it('enables Child Lock unless set to false', () => {
+    expect(parseConfig(BASE_CONFIG).childLock).toBe(true);
+    expect(parseConfig({ ...BASE_CONFIG, childLock: false }).childLock).toBe(false);
+  });
 });
