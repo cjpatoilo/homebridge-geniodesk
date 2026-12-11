@@ -145,7 +145,9 @@ your app account's country code, username and password. Everything else is optio
 | `password` | ✔ | App password. It is sent only as an MD5 hash, as the Tuya API requires. |
 | `appSchema` | | `smartlife` (default) or `tuyaSmart`. |
 | `endpoint` | | Tuya data center URL. Derived from `countryCode` when omitted. |
-| `presetNames.memory1`…`memory4` | | Names for the four switches. Default: `<desk name> Memory N`. |
+| `display` | | `switches` (default): four switches per desk. `selector`: one accessory per desk with a preset picker (see below). |
+| `selectorIcon` | | Icon of the selector: `set-top-box` (default), `audio-receiver`, `streaming-stick`, `speaker` or `television`. |
+| `presetNames.memory1`…`memory4` | | Names for the four presets. Default: `<desk name> Memory N`. |
 | `devices[]` | | Per-desk settings (see below). |
 
 Per-desk settings are useful with several desks, or to opt in a desk with an
@@ -167,6 +169,25 @@ derived from the device ID and preset number, so renaming never re-creates
 accessories or breaks automations. After a device has been added to Apple Home,
 Apple Home may keep the name you gave it there. Rename it in the Home app if
 needed.
+
+### Preset selector (`"display": "selector"`)
+
+HomeKit has no generic picker, so the selector reuses the Television service:
+each desk becomes one accessory whose four "inputs" are the memory presets, and
+the Home app shows them as a picker.
+
+- It is published as a **separate accessory**, outside the bridge. Add it in the
+  Home app with *Add Accessory → More options…* and the bridge setup code. The
+  Homebridge log shows *Publishing preset selector …* when it is ready.
+- The Home app shows media controls. The power button does nothing and the
+  selector always reports "on".
+- Only media icons can show the picker. Changing `selectorIcon` creates a new
+  accessory: remove the old one in the Home app and add the new one.
+- The selected input is the last preset chosen in HomeKit. It is not the desk's
+  measured height, and it resets to Memory 1 when Homebridge restarts.
+- Switching from `switches` to `selector` removes the four switches, and any
+  automations that used them.
+- Siri works less naturally than with switches.
 
 ## Using Apple Home and Siri
 

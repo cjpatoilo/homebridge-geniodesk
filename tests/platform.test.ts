@@ -181,4 +181,60 @@ describe('GenioDeskPlatform', () => {
     await vi.advanceTimersByTimeAsync(60 * 60_000);
     expect(transport.listDevices).toHaveBeenCalledTimes(1);
   });
+
+  describe('selector display mode', () => {
+    const SELECTOR_CONFIG = { ...BASE_CONFIG, display: 'selector', presetNames: { memory1: 'Sitting', memory2: 'Standing' } };
+
+    function published(api: ReturnType<typeof createApi>): FakePlatformAccessory[] {
+      return api.publishExternalAccessories.mock.calls.flatMap((call: unknown[]) => call[1] as FakePlatformAccessory[]);
+    }
+
+    it('publishes one external selector per desk, once, and no switches', async () => {
+      const transport = new FakeTransport();
+      transport.devices = [geniodesk('desk1')];
+      const { api, platform } = start({ transport, config: SELECTOR_CONFIG });
+
+      await platform.discover();
+      await platform.discover();
+
+      const selectors = published(api);
+      expect(selectors).toHaveLength(1);
+      expect(api.publishExternalAccessories).toHaveBeenCalledWith(PLUGIN_NAME, expect.any(Array));
+      expect(selectors[0]!.category).toBe(hap.Categories.TV_SET_TOP_BOX);
+      expect(selectors[0]!.getService(hap.Service.Television)).toBeDefined();
+      expect(api.registerPlatformAccessories).not.toHaveBeenCalled();
+      expect(transport.sendCommand).not.toHaveBeenCalled();
+    });
+
+    it('sends the chosen preset to the desk', async () => {
+      const transport = new FakeTransport();
+      transport.devices = [geniodesk('desk1')];
+      const { api, platform } = start({ transport, config: SELECTOR_CONFIG });
+      await platform.discover();
+
+      const tv = published(api)[0]!.getService(hap.Service.Television)!;
+      await tv.getCharacteristic(hap.Characteristic.ActiveIdentifier).handleSetRequest(2);
+      expect(transport.sendCommand).toHaveBeenCalledWith('desk1', { code: 'level', value: 'level_2' });
+    });
+
+    it('uses the configured icon', async () => {
+      const transport = new FakeTransport();
+      transport.devices = [geniodesk('desk1')];
+      const { api, platform } = start({ transport, config: { ...SELECTOR_CONFIG, selectorIcon: 'audio-receiver' } });
+      await platform.discover();
+      expect(published(api)[0]!.category).toBe(hap.Categories.AUDIO_RECEIVER);
+    });
+
+    it('removes cached switches when switching to the selector', async () => {
+      const transport = new FakeTransport();
+      transport.devices = [geniodesk('desk1')];
+      const cached = ([1, 2, 3, 4] as const).map((preset) => cachedAccessory('desk1', preset));
+      const { api, platform, log } = start({ transport, config: SELECTOR_CONFIG, cached });
+      await platform.discover();
+
+      const removed = api.unregisterPlatformAccessories.mock.calls.flatMap((call: unknown[]) => call[2] as unknown[]);
+      expect(removed).toHaveLength(4);
+      expect(log.info).toHaveBeenCalledWith(expect.stringContaining('replaced by the preset selector'));
+    });
+  });
 });
