@@ -19,6 +19,7 @@ never import `@homebridge/hap-nodejs` or `hap-nodejs` directly in tests.
 
 ```bash
 npm ci
+npm run format      # oxfmt (format:check only verifies)
 npm run lint        # OXLint
 npm run typecheck   # TypeScript (strict)
 npm test            # Vitest (all external calls are mocked)
@@ -34,7 +35,7 @@ directory and start Homebridge with `homebridge -D`.
 
 To run an unpublished version on a Homebridge server, install a packed copy, not
 a link. Homebridge usually runs as its own user (`homebridge`), which cannot read
-a link into your home folder, and then logs *No plugin was found*.
+a link into your home folder, and then logs _No plugin was found_.
 
 ```bash
 git clone https://github.com/cjpatoilo/homebridge-geniodesk.git
