@@ -1,0 +1,5 @@
+# Commits ignored by `git blame` (GitHub applies this file automatically).
+# Locally: git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# Format codebase with oxfmt
+2e7d22723e180e6a4c555a03d8431b7a6d32240a
