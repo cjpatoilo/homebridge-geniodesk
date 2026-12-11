@@ -178,7 +178,8 @@ picker. The Home app therefore shows media controls.
   cannot move it with the buttons. **On = keypad unlocked, off = keypad locked.**
   The tile shows "Off" while the desk is locked, and *"Hey Siri, turn off
   GenioDesk"* locks it. The power button never moves the desk, and presets keep
-  working while the keypad is locked. The lock state is read at startup and then
+  working while the keypad is locked: choosing one does not turn the power on,
+  so it does not unlock the keypad. The lock state is read at startup and then
   at most every 30 seconds when the Home app asks for it, so a change made on the
   desk itself can take a moment to show up.
 - **Icon.** Only media icons can show the picker (`selectorIcon`). Changing it

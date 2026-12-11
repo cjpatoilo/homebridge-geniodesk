@@ -40,7 +40,7 @@ Then:
 - [ ] B5. Trigger the **same** preset again after the desk stops: the command is
       accepted (the desk stays or re-adjusts; no error).
 - [ ] B6. Turning the power button off and on (Child Lock) does not move the desk.
-- [ ] B7. With the power off (keypad locked), choosing a preset still recalls it and the power stays off.
+- [x] B7. With the power off (keypad locked), choosing a preset still recalls it and the power stays off.
 - [ ] B8. While the desk is moving to one preset, trigger another preset.
       Record the controller's behaviour (stops / redirects / ignores):
       `__________`. The plugin must not queue a delayed movement.
@@ -51,7 +51,7 @@ Then:
       recall a preset. The controller stops/reverses as it does with the physical
       keypad.
 - [ ] C2. Height limits are respected (no movement beyond configured limits).
-- [ ] C3. Child Lock: with the power off, the physical keypad does not move the desk;
+- [x] C3. Child Lock: with the power off, the physical keypad does not move the desk;
       with the power on, it does again. Changing the lock in the Tuya app shows up
       in Apple Home within ~30 seconds of opening the accessory.
 - [ ] C4. Pressing the physical controller during a remote recall stops the desk.
@@ -72,6 +72,6 @@ Then:
 
 | Date | Tester | Firmware / app version | Homebridge / Node | Result | Notes |
 |------|--------|------------------------|-------------------|--------|-------|
-| 2026-12-11 | @cjpatoilo | GenioDesk PRO Smart (`ftbc8rp8ipksdfpv`), Tuya Smart app | Homebridge 2.5.1 / Node.js 22.24.0, Orange Pi Zero 3 | Partial pass | A (discovery) and B (preset recall through the selector) passed. C3 passed: with Child Lock on, the keypad does not move the desk and HomeKit presets still work. C1, C2, C4 and D not tested yet. |
+| 2026-12-11 | @cjpatoilo | GenioDesk PRO Smart (`ftbc8rp8ipksdfpv`), Tuya Smart app | Homebridge 2.5.1 / Node.js 22.24.0, Orange Pi Zero 3 | Partial pass | A (discovery) and B (preset recall through the selector) passed. B7 and C3 passed: with Child Lock on, the keypad does not move the desk, HomeKit presets still work, and choosing a preset leaves the power off (keypad stays locked). C1, C2, C4 and D not tested yet. |
 
 Please share results (without device IDs or credentials) in a GitHub issue.

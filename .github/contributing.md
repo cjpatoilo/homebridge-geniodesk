@@ -17,7 +17,7 @@ We would love for you to contribute to **Homebridge GenioDesk** and help us make
 
 ## Open an Issue
 
-[Open an Issue](../../../issues/new) to report any problems or improvements. Fill in the template, and include the relevant Homebridge log lines (run Homebridge with `-D` for more detail). **Remove credentials, tokens, device IDs and local keys first.**
+[Open an Issue](../../../issues/new) to report any problems or improvements. To report a security vulnerability, follow the [security policy](security.md) instead of opening a public issue. Fill in the template, and include the relevant Homebridge log lines (run Homebridge with `-D` for more detail). **Remove credentials, tokens, device IDs and local keys first.**
 
 ## Submit a Pull Request
 
