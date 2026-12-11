@@ -153,7 +153,6 @@ export function parseConfig(config: PlatformConfig): GenioDeskConfig {
   return {
     name: optionalString(config.name) ?? 'GenioDesk',
     selectorIcon: selectorIcon as SelectorIcon,
-    childLock: config.childLock !== false,
     credentials: {
       accessId,
       accessKey,

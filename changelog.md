@@ -12,6 +12,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- Removed the `childLock` option. The power button is always the Child Lock on desks with the `child_lock` data point; an old `childLock` value is ignored.
 - Documented and recorded on hardware that choosing a preset while the keypad is locked does not turn the power on, so the Child Lock stays on.
 
 ## [0.1.0] - 2026-12-11

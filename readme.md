@@ -65,7 +65,6 @@ Only the Access ID, Access Secret, country code, username and password are requi
 | -------------- | ----------------------------------------------------------------------------------- |
 | `appSchema`    | `smartlife` (default) or `tuyaSmart`, the app your account was created in.          |
 | `endpoint`     | Tuya data center URL. Derived from `countryCode` when omitted.                      |
-| `childLock`    | `true` (default) uses the power button as the keypad Child Lock.                    |
 | `selectorIcon` | `set-top-box` (default), `audio-receiver`, `streaming-stick`, `speaker` or `television`. |
 | `presetNames`  | Names for `memory1`…`memory4`.                                                      |
 | `devices[]`    | Per-desk `id`, `name`, `presetNames` or `exclude`. Device IDs are shown in the log. |
