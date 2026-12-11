@@ -37,7 +37,7 @@
   },
   "scripts": {
     "build": "rimraf ./dist && tsc -p tsconfig.build.json",
-    "lint": "eslint . --max-warnings=0",
+    "lint": "oxlint --max-warnings=0",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -48,14 +48,12 @@
     "access": "public"
   },
   "devDependencies": {
-    "@eslint/js": "^10.0.1",
     "@homebridge-plugins/homebridge-tuya": "2.7.1",
     "@types/node": "^22.20.7",
-    "eslint": "^10.16.0",
     "homebridge": "^2.5.1",
+    "oxlint": "^1.97.0",
     "rimraf": "^6.1.4",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.74.0",
     "vitest": "^5.1.2"
   }
 }

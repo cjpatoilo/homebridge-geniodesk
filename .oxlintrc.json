@@ -1,0 +1,18 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["eslint", "typescript", "unicorn", "oxc"],
+  "categories": {
+    "correctness": "error"
+  },
+  "ignorePatterns": ["dist/**", "coverage/**", "node_modules/**"],
+  "rules": {
+    "eqeqeq": ["error", "smart"],
+    "curly": ["error", "all"],
+    "prefer-arrow-callback": "warn",
+    "no-console": "error",
+    "no-unused-vars": ["error", { "caughtErrors": "none" }],
+    "typescript/dot-notation": "error",
+    "typescript/no-explicit-any": "error",
+    "typescript/consistent-type-imports": "error"
+  }
+}

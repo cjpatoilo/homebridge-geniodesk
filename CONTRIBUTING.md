@@ -19,7 +19,7 @@ never import `@homebridge/hap-nodejs` or `hap-nodejs` directly in tests.
 
 ```bash
 npm ci
-npm run lint        # ESLint
+npm run lint        # OXLint
 npm run typecheck   # TypeScript (strict)
 npm test            # Vitest (all external calls are mocked)
 npm run build       # Compile to dist/
