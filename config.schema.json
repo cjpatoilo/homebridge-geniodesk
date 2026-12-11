@@ -3,7 +3,7 @@
   "pluginType": "platform",
   "singular": true,
   "strictValidation": false,
-  "headerDisplay": "Exposes the four memory presets of your GenioDesk smart standing desk in HomeKit, as four switches or as one preset selector. Requires a free Tuya Developer Platform cloud project linked to your Tuya Smart / Smart Life app account. **Make sure the desk's movement area is clear before activating a preset remotely.**",
+  "headerDisplay": "Exposes your GenioDesk smart standing desk in HomeKit as one accessory: a picker for the four memory presets, with the power button as the keypad Child Lock. Requires a free Tuya Developer Platform cloud project linked to your Tuya Smart / Smart Life app account. **Make sure the desk's movement area is clear before activating a preset remotely.**",
   "footerDisplay": "See the [README](https://github.com/cjpatoilo/homebridge-geniodesk#readme) for step-by-step Tuya setup instructions.",
   "schema": {
     "type": "object",
@@ -62,16 +62,6 @@
           { "title": "India", "enum": ["https://openapi.tuyain.com"] }
         ]
       },
-      "display": {
-        "title": "Show in Apple Home as",
-        "type": "string",
-        "default": "switches",
-        "description": "Selector: one accessory per desk with a picker for the four presets. It is published as a separate accessory: add it in the Home app (Add Accessory > More options) with the bridge setup code. The Home app shows it with media controls (power button, input picker); power does nothing.",
-        "oneOf": [
-          { "title": "Four switches (one per preset)", "enum": ["switches"] },
-          { "title": "One preset selector", "enum": ["selector"] }
-        ]
-      },
       "selectorIcon": {
         "title": "Selector icon",
         "type": "string",
@@ -83,26 +73,13 @@
           { "title": "Streaming stick", "enum": ["streaming-stick"] },
           { "title": "Speaker", "enum": ["speaker"] },
           { "title": "Television", "enum": ["television"] }
-        ],
-        "condition": { "functionBody": "return model.display === 'selector';" }
+        ]
       },
       "childLock": {
-        "title": "Show Child Lock switch",
+        "title": "Child Lock on the power button",
         "type": "boolean",
         "default": true,
-        "description": "Adds a switch to the selector that locks the desk's physical keypad (for desks that support it). It never moves the desk.",
-        "condition": { "functionBody": "return model.display === 'selector';" }
-      },
-      "childLockControl": {
-        "title": "Child Lock control",
-        "type": "string",
-        "default": "switch",
-        "description": "Power button: the selector's power is the lock (on = unlocked, off = locked), with no separate switch.",
-        "oneOf": [
-          { "title": "Separate switch", "enum": ["switch"] },
-          { "title": "Power button (on = unlocked, off = locked)", "enum": ["power"] }
-        ],
-        "condition": { "functionBody": "return model.display === 'selector' && model.childLock !== false;" }
+        "description": "Adds a switch to the selector that locks the desk's physical keypad (for desks that support it). It never moves the desk."
       },
       "presetNames": {
         "title": "Memory Preset Names",
@@ -156,7 +133,7 @@
       "type": "fieldset",
       "title": "Memory Presets",
       "expandable": true,
-      "items": ["display", "selectorIcon", "childLock", "childLockControl", "presetNames.memory1", "presetNames.memory2", "presetNames.memory3", "presetNames.memory4"]
+      "items": ["selectorIcon", "childLock", "presetNames.memory1", "presetNames.memory2", "presetNames.memory3", "presetNames.memory4"]
     },
     {
       "type": "fieldset",

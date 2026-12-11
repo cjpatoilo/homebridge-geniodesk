@@ -1,7 +1,7 @@
 import type { PlatformAccessory } from 'homebridge';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { PresetActivator } from '../src/accessories/memory-preset.js';
+import type { PresetActivator } from '../src/accessories/preset-selector.js';
 import { PresetSelectorAccessory, selectorAccessoryUuid, selectorCategory } from '../src/accessories/preset-selector.js';
 import { CommandOutcomeUnknownError, DeskBusyError } from '../src/errors.js';
 import type { Desk } from '../src/types.js';
@@ -101,81 +101,6 @@ describe('PresetSelectorAccessory', () => {
 });
 
 describe('PresetSelectorAccessory Child Lock', () => {
-  function lockSetup(initial = false) {
-    const api = createApi();
-    const log = createLog();
-    const accessory = new FakePlatformAccessory('Office', selectorAccessoryUuid(api, 'desk1', 'set-top-box'));
-    const childLock = {
-      readChildLock: vi.fn(async () => initial),
-      setChildLock: vi.fn(async () => undefined),
-    };
-    const selector = new PresetSelectorAccessory(accessory as unknown as PlatformAccessory, 'desk1', {
-      api, log, activator: { activatePreset: vi.fn() }, childLock, childLockRefreshMs: 30_000,
-    });
-    selector.update(DESK);
-    const on = accessory.getServiceById(hap.Service.Switch, 'child-lock')!.getCharacteristic(hap.Characteristic.On);
-    return { api, log, accessory, selector, childLock, on };
-  }
-
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
-  it('is absent without a controller', () => {
-    const { accessory } = setup();
-    expect(accessory.getServiceById(hap.Service.Switch, 'child-lock')).toBeUndefined();
-  });
-
-  it('loads the state on refresh and names the switch after the desk', async () => {
-    const { selector, on, accessory } = lockSetup(true);
-    await selector.refreshChildLock(true);
-    expect(on.value).toBe(true);
-    const service = accessory.getServiceById(hap.Service.Switch, 'child-lock')!;
-    expect(service.getCharacteristic(hap.Characteristic.ConfiguredName).value).toBe('Office Child Lock');
-  });
-
-  it('throttles reads triggered by HomeKit', async () => {
-    vi.useFakeTimers();
-    const { selector, on, childLock } = lockSetup();
-    await selector.refreshChildLock(true);
-    await on.handleGetRequest();
-    await on.handleGetRequest();
-    expect(childLock.readChildLock).toHaveBeenCalledTimes(1);
-    vi.advanceTimersByTime(30_000);
-    await on.handleGetRequest();
-    expect(childLock.readChildLock).toHaveBeenCalledTimes(2);
-  });
-
-  it('locks and unlocks the keypad', async () => {
-    const { on, childLock, selector } = lockSetup();
-    await on.handleSetRequest(true);
-    expect(childLock.setChildLock).toHaveBeenCalledWith('desk1', true);
-    expect(selector.childLockState).toBe(true);
-    await on.handleSetRequest(false);
-    expect(childLock.setChildLock).toHaveBeenLastCalledWith('desk1', false);
-  });
-
-  it('reverts and reports failure when the command fails', async () => {
-    vi.useFakeTimers();
-    const { on, childLock, selector, log } = lockSetup();
-    childLock.setChildLock.mockRejectedValueOnce(new CommandOutcomeUnknownError('timeout'));
-    await expect(on.handleSetRequest(true)).rejects.toBe(hap.HAPStatus.SERVICE_COMMUNICATION_FAILURE);
-    expect(selector.childLockState).toBe(false);
-    vi.runAllTimers();
-    expect(on.value).toBe(false);
-    expect(log.error).toHaveBeenCalledWith(expect.stringContaining('Child Lock'));
-  });
-
-  it('keeps the cached state when a read fails', async () => {
-    const { selector, childLock, log } = lockSetup();
-    childLock.readChildLock.mockRejectedValueOnce(new CommandOutcomeUnknownError('down'));
-    await selector.refreshChildLock(true);
-    expect(selector.childLockState).toBe(false);
-    expect(log.debug).toHaveBeenCalled();
-  });
-});
-
-describe('PresetSelectorAccessory Child Lock on power', () => {
   function powerSetup(initial = false) {
     const api = createApi();
     const log = createLog();
@@ -186,7 +111,7 @@ describe('PresetSelectorAccessory Child Lock on power', () => {
     };
     const activator = { activatePreset: vi.fn(async () => undefined) };
     const selector = new PresetSelectorAccessory(accessory as unknown as PlatformAccessory, 'desk1', {
-      api, log, activator, childLock, childLockControl: 'power', childLockRefreshMs: 30_000,
+      api, log, activator, childLock, childLockRefreshMs: 30_000,
     });
     selector.update(DESK);
     const tv = accessory.getService(hap.Service.Television)!;
@@ -203,7 +128,27 @@ describe('PresetSelectorAccessory Child Lock on power', () => {
 
   it('has no separate switch', () => {
     const { accessory } = powerSetup();
-    expect(accessory.getServiceById(hap.Service.Switch, 'child-lock')).toBeUndefined();
+    expect(accessory.getService(hap.Service.Switch)).toBeUndefined();
+  });
+
+  it('throttles reads triggered by HomeKit', async () => {
+    vi.useFakeTimers();
+    const { selector, active, childLock } = powerSetup();
+    await selector.refreshChildLock(true);
+    await active.handleGetRequest();
+    await active.handleGetRequest();
+    expect(childLock.readChildLock).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(30_000);
+    await active.handleGetRequest();
+    expect(childLock.readChildLock).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps the cached state when a read fails', async () => {
+    const { selector, childLock, log } = powerSetup();
+    childLock.readChildLock.mockRejectedValueOnce(new CommandOutcomeUnknownError('down'));
+    await selector.refreshChildLock(true);
+    expect(selector.childLockState).toBe(false);
+    expect(log.debug).toHaveBeenCalled();
   });
 
   it('reports off while locked and on while unlocked', async () => {

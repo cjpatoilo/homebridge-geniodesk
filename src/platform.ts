@@ -1,12 +1,10 @@
 import type { API, DynamicPlatformPlugin, Logging, PlatformAccessory, PlatformConfig } from 'homebridge';
 
-import type { MemoryPresetContext, PresetActivator } from './accessories/memory-preset.js';
-import { MemoryPresetAccessory, presetAccessoryUuid } from './accessories/memory-preset.js';
 import { PresetSelectorAccessory, selectorAccessoryUuid, selectorCategory } from './accessories/preset-selector.js';
 import { TuyaCloudTransport } from './adapters/tuya.js';
 import { ConfigError, parseConfig } from './config.js';
-import { DISCOVERY_RETRY_MAX_MS, DISCOVERY_RETRY_MIN_MS, PRESET_NUMBERS } from './constants.js';
-import { AuthenticationError, DeskNotReadyError, GenioDeskError } from './errors.js';
+import { DISCOVERY_RETRY_MAX_MS, DISCOVERY_RETRY_MIN_MS } from './constants.js';
+import { AuthenticationError, GenioDeskError } from './errors.js';
 import { redactString } from './redact.js';
 import { GenioDeskService } from './services/geniodesk.js';
 import { PLATFORM_NAME, PLUGIN_NAME } from './settings.js';
@@ -17,23 +15,12 @@ export interface PlatformDependencies {
   readonly createTransport?: (config: GenioDeskConfig, log: Logging) => DeskTransport;
 }
 
-const DISABLED_ACTIVATOR: PresetActivator = {
-  activatePreset: () => Promise.reject(new DeskNotReadyError('The plugin is not configured correctly. Check the Homebridge logs.')),
-};
-
-function isPresetContext(value: unknown): value is MemoryPresetContext {
-  const context = value as Partial<MemoryPresetContext> | undefined;
-  return typeof context?.deskId === 'string' && PRESET_NUMBERS.includes(context.preset as never);
-}
-
 /**
- * Homebridge dynamic platform. Depending on `display`, exposes each compatible
- * GenioDesk either as one momentary switch per memory preset (bridged, cached)
- * or as one preset selector (an external Television accessory).
+ * Homebridge dynamic platform. Exposes each compatible GenioDesk as one preset
+ * selector: an external Television accessory whose inputs are the four memory
+ * presets and whose power state is the keypad Child Lock.
  */
 export class GenioDeskPlatform implements DynamicPlatformPlugin {
-  private readonly cached = new Map<string, PlatformAccessory<MemoryPresetContext>>();
-  private readonly handlers = new Map<string, MemoryPresetAccessory>();
   /** Selectors are external accessories: published once per process, never cached. */
   private readonly selectors = new Map<string, PresetSelectorAccessory>();
   private readonly config: GenioDeskConfig | undefined;
@@ -55,7 +42,6 @@ export class GenioDeskPlatform implements DynamicPlatformPlugin {
       if (!(error instanceof ConfigError)) {
         throw error;
       }
-      // Keep cached accessories untouched so HomeKit automations survive a config typo.
       this.log.error(`Invalid configuration: ${error.message} The plugin will stay idle until this is fixed.`);
     }
 
@@ -71,33 +57,16 @@ export class GenioDeskPlatform implements DynamicPlatformPlugin {
     this.api.on('shutdown', () => this.shutdown());
   }
 
-  /** Restores a cached accessory. Never sends a command; switches reject until the desk is verified. */
+  /**
+   * The plugin no longer keeps bridged accessories. Anything in the cache is a
+   * memory preset switch from an earlier version and is removed.
+   */
   configureAccessory(accessory: PlatformAccessory): void {
-    if (!isPresetContext(accessory.context)) {
-      this.log.warn(`Removing unrecognized cached accessory "${accessory.displayName}".`);
-      this.api.unregisterPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, [accessory]);
-      return;
-    }
-    const typed = accessory as PlatformAccessory<MemoryPresetContext>;
-    this.log.debug(`Restoring cached accessory "${accessory.displayName}".`);
-    this.cached.set(accessory.UUID, typed);
-    this.attachHandler(typed);
+    this.log.info(`Removing "${accessory.displayName}": replaced by the preset selector.`);
+    this.api.unregisterPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, [accessory]);
   }
 
-  private attachHandler(accessory: PlatformAccessory<MemoryPresetContext>): MemoryPresetAccessory {
-    let handler = this.handlers.get(accessory.UUID);
-    if (!handler) {
-      handler = new MemoryPresetAccessory(accessory, {
-        api: this.api,
-        log: this.log,
-        activator: this.service ?? DISABLED_ACTIVATOR,
-      });
-      this.handlers.set(accessory.UUID, handler);
-    }
-    return handler;
-  }
-
-  /** Read-only discovery followed by accessory synchronization. Concurrent calls share one run. */
+  /** Read-only discovery followed by publishing the selectors. Concurrent calls share one run. */
   discover(): Promise<void> {
     this.discovery ??= this.runDiscovery().finally(() => {
       this.discovery = undefined;
@@ -118,58 +87,12 @@ export class GenioDeskPlatform implements DynamicPlatformPlugin {
       if (result.desks.length === 0) {
         this.log.warn('No compatible GenioDesk found in the linked Tuya account.');
       }
-      this.synchronize(result.desks);
+      for (const desk of result.desks) {
+        this.log.info(`Found ${desk.model} "${desk.name}" (${desk.id}).`);
+        this.synchronizeSelector(desk);
+      }
     } catch (error) {
       this.handleDiscoveryError(error);
-    }
-  }
-
-  private synchronize(desks: readonly Desk[]): void {
-    const active = new Set<string>();
-    const added: PlatformAccessory<MemoryPresetContext>[] = [];
-    const updated: PlatformAccessory<MemoryPresetContext>[] = [];
-
-    const selectorMode = this.config?.display === 'selector';
-    for (const desk of desks) {
-      this.log.info(`Found ${desk.model} "${desk.name}" (${desk.id}).`);
-      if (selectorMode) {
-        this.synchronizeSelector(desk);
-        continue;
-      }
-      for (const preset of PRESET_NUMBERS) {
-        const uuid = presetAccessoryUuid(this.api, desk.id, preset);
-        active.add(uuid);
-        let accessory = this.cached.get(uuid);
-        if (accessory) {
-          updated.push(accessory);
-        } else {
-          accessory = new this.api.platformAccessory<MemoryPresetContext>(desk.presetNames[preset], uuid);
-          accessory.context = { deskId: desk.id, preset };
-          this.cached.set(uuid, accessory);
-          added.push(accessory);
-        }
-        this.attachHandler(accessory).update(desk);
-      }
-    }
-
-    if (added.length > 0) {
-      this.log.info(`Adding ${added.length} memory preset switch(es).`);
-      this.api.registerPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, added);
-    }
-    if (updated.length > 0) {
-      this.api.updatePlatformAccessories(updated);
-    }
-
-    const stale = [...this.cached.values()].filter((accessory) => !active.has(accessory.UUID));
-    if (stale.length > 0) {
-      for (const accessory of stale) {
-        const reason = selectorMode ? 'replaced by the preset selector' : 'desk no longer available or excluded';
-        this.log.info(`Removing "${accessory.displayName}": ${reason}.`);
-        this.handlers.get(accessory.UUID)?.dispose();
-        this.handlers.delete(accessory.UUID);
-        this.cached.delete(accessory.UUID);
-      }
-      this.api.unregisterPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, stale);
     }
   }
 
@@ -194,7 +117,6 @@ export class GenioDeskPlatform implements DynamicPlatformPlugin {
       log: this.log,
       activator: this.service,
       childLock,
-      childLockControl: this.config.childLockControl,
     });
     selector.update(desk);
     void selector.refreshChildLock(true);
@@ -220,7 +142,7 @@ export class GenioDeskPlatform implements DynamicPlatformPlugin {
     }
     const delay = this.retryDelayMs;
     this.retryDelayMs = Math.min(this.retryDelayMs * 2, DISCOVERY_RETRY_MAX_MS);
-    this.log.warn(`Discovery failed: ${message} Cached accessories are kept; retrying in ${Math.round(delay / 1000)}s.`);
+    this.log.warn(`Discovery failed: ${message} Retrying in ${Math.round(delay / 1000)}s.`);
     this.retryTimer = setTimeout(() => {
       this.retryTimer = undefined;
       void this.discover();
@@ -230,8 +152,5 @@ export class GenioDeskPlatform implements DynamicPlatformPlugin {
   private shutdown(): void {
     this.shuttingDown = true;
     clearTimeout(this.retryTimer);
-    for (const handler of this.handlers.values()) {
-      handler.dispose();
-    }
   }
 }

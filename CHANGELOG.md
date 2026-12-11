@@ -8,14 +8,14 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
-- `childLockControl: "power"`: use the selector's power state as the Child Lock (on = unlocked, off = locked) instead of a separate switch.
-- Child Lock switch on the preset selector (`child_lock` data point): locks the desk's keypad, reads its state from the device status on demand. Disable with `childLock: false`.
-- `display: "selector"` option: one accessory per desk with a picker for the four presets (HomeKit Television service, published as an external accessory), with a configurable media icon (`selectorIcon`).
+- Preset selector: each desk is one accessory with a picker for the four memory presets (HomeKit Television service, published as an external accessory), with a configurable media icon (`selectorIcon`).
+- Child Lock on the selector's power button (`child_lock` data point): on = keypad unlocked, off = keypad locked. The state is read from the device status on demand. Disable with `childLock: false`.
 - Best-effort support for Node.js 20.19+ with Homebridge 1.x (Node.js 20 is end of life; Homebridge 2.x requires Node.js 22.12+).
 - CI job for Node.js 20 against Homebridge 1.x.
 
 ### Changed
 
+- **Breaking:** the four memory preset switches are replaced by the preset selector. Cached switches are removed on startup; the selector must be added in the Home app with the bridge setup code.
 - Test runner downgraded from Vitest 5 to Vitest 4.1, the latest major that runs on Node.js 20.
 
 ## [0.1.0] - Unreleased

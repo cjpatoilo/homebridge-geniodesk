@@ -40,9 +40,6 @@ export const PRESET_DP_VALUES: Readonly<Record<PresetNumber, string>> = {
   4: 'level_4',
 };
 
-/** How long a momentary switch stays "on" after a successful command. */
-export const SWITCH_RESET_DELAY_MS = 1_000;
-
 /** Timeout for a single Tuya Cloud HTTP request. */
 export const REQUEST_TIMEOUT_MS = 8_000;
 

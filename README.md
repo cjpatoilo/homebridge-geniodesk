@@ -3,9 +3,9 @@
 [![CI](https://github.com/cjpatoilo/homebridge-geniodesk/actions/workflows/ci.yml/badge.svg)](https://github.com/cjpatoilo/homebridge-geniodesk/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Homebridge plugin for GenioDesk smart standing desks. It exposes the desk's four
-memory presets to Apple HomeKit as switches, so you can say *"Hey Siri, turn on
-Standing"*.
+Homebridge plugin for GenioDesk smart standing desks. Each desk appears in Apple
+Home as one accessory: a picker for its four memory presets, and a power button
+that locks the desk's keypad (Child Lock).
 
 > **Status: 0.1.0, awaiting hardware validation.** The device profile comes from
 > community diagnostics. Physical compatibility has **not** been confirmed yet. See
@@ -13,9 +13,9 @@ Standing"*.
 
 ## Features
 
-- Four HomeKit switches per desk: **Memory 1–4**. Each one recalls a stored position.
-- Momentary behaviour: the switch turns itself off after the command is sent.
-- Custom names such as *Sitting* or *Standing*. Renaming keeps your automations.
+- One accessory per desk with a picker for **Memory 1–4**. Choosing a preset recalls that stored position.
+- **Child Lock** on the power button: on = keypad unlocked, off = keypad locked (desks with the `child_lock` data point).
+- Custom names such as *Sitting* or *Standing*.
 - Finds compatible desks in your Tuya account automatically, including multiple desks.
 - Setup through the Homebridge UI. You don't need to know Tuya data points, write device overrides, or run Home Assistant.
 - No runtime dependencies. Commands are sent once and never replayed.
@@ -36,7 +36,7 @@ The plugin:
 - never moves the desk at startup, during discovery, during cache restoration or on reconnection;
 - sends each command exactly once and never retries when the result is uncertain;
 - rejects a new command while another one for the same desk is in flight (instead of queueing it);
-- does nothing when a switch is turned off.
+- never moves the desk when the power button (Child Lock) is used.
 
 ## Supported devices
 
@@ -64,7 +64,7 @@ Tuya Cloud OpenAPI, which requires a free cloud project on the
 The required **IoT Core** API service is included in a free trial. Tuya requires
 you to extend that trial periodically from the platform (free for personal use,
 at the time of writing). If it expires, the plugin logs a clear error and the
-switches stop working until you renew it. Local LAN control is a possible
+desk stops responding to HomeKit until you renew it. Local LAN control is a possible
 future improvement.
 
 ### Node.js 20
@@ -88,7 +88,9 @@ by CI, and may be dropped in a future minor release.
    Or use the command line: `npm install -g @cjpatoilo/homebridge-geniodesk`
 2. Set up the Tuya cloud project (next section).
 3. Configure the plugin in the Homebridge UI and restart Homebridge.
-4. Open Apple Home. The four memory switches appear under the Homebridge bridge.
+4. In Apple Home, tap *Add Accessory → More options…*, choose the desk and enter
+   the bridge setup code. The desk is published as a separate accessory, so it
+   does not appear with the bridge automatically.
 
 ## Tuya cloud project setup
 
@@ -145,10 +147,8 @@ your app account's country code, username and password. Everything else is optio
 | `password` | ✔ | App password. It is sent only as an MD5 hash, as the Tuya API requires. |
 | `appSchema` | | `smartlife` (default) or `tuyaSmart`. |
 | `endpoint` | | Tuya data center URL. Derived from `countryCode` when omitted. |
-| `display` | | `switches` (default): four switches per desk. `selector`: one accessory per desk with a preset picker (see below). |
-| `childLock` | | Selector only. `true` (default) adds a Child Lock switch when the desk supports it. |
-| `childLockControl` | | Selector only. `switch` (default): separate Child Lock switch. `power`: the selector's power is the lock (on = unlocked, off = locked). |
-| `selectorIcon` | | Icon of the selector: `set-top-box` (default), `audio-receiver`, `streaming-stick`, `speaker` or `television`. |
+| `childLock` | | `true` (default): the power button is the Child Lock when the desk supports it. `false`: the power button does nothing. |
+| `selectorIcon` | | Icon of the accessory: `set-top-box` (default), `audio-receiver`, `streaming-stick`, `speaker` or `television`. |
 | `presetNames.memory1`…`memory4` | | Names for the four presets. Default: `<desk name> Memory N`. |
 | `devices[]` | | Per-desk settings (see below). |
 
@@ -166,53 +166,36 @@ unverified product ID:
 ]
 ```
 
-Device IDs are shown in the Homebridge log during discovery. Accessory UUIDs are
-derived from the device ID and preset number, so renaming never re-creates
-accessories or breaks automations. After a device has been added to Apple Home,
+Device IDs are shown in the Homebridge log during discovery. The accessory UUID is
+derived from the device ID and icon, so renaming never re-creates the accessory. After a device has been added to Apple Home,
 Apple Home may keep the name you gave it there. Rename it in the Home app if
 needed.
 
-### Preset selector (`"display": "selector"`)
-
-HomeKit has no generic picker, so the selector reuses the Television service:
-each desk becomes one accessory whose four "inputs" are the memory presets, and
-the Home app shows them as a picker.
-
-- It is published as a **separate accessory**, outside the bridge. Add it in the
-  Home app with *Add Accessory → More options…* and the bridge setup code. The
-  Homebridge log shows *Publishing preset selector …* when it is ready.
-- The Home app shows media controls. The power button does nothing and the
-  selector always reports "on".
-- Only media icons can show the picker. Changing `selectorIcon` creates a new
-  accessory: remove the old one in the Home app and add the new one.
-- The selected input is the last preset chosen in HomeKit. It is not the desk's
-  measured height, and it resets to Memory 1 when Homebridge restarts.
-- Switching from `switches` to `selector` removes the four switches, and any
-  automations that used them.
-- Siri works less naturally than with switches.
-
-**Child Lock.** When the desk declares the `child_lock` data point, the selector
-also has a *Child Lock* switch that locks the desk's physical keypad, so children
-cannot move it with the buttons. It is meant to block only the keypad; presets
-chosen in HomeKit are expected to keep working, but this has not been verified on
-every desk. The switch never moves the desk. Its state is read at startup and then
-again at most every 30 seconds when the Home app asks for it, so a change made
-on the desk itself can take a moment to show up. Set `"childLock": false` to
-hide it.
-
-With `"childLockControl": "power"` there is no separate switch: the selector's
-power button is the lock. **On = keypad unlocked, off = keypad locked.** The tile
-shows "Off" while the desk is locked, and *"Hey Siri, turn off GenioDesk"* locks
-it. Check how the Home app behaves on your device: some apps turn a Television
-accessory on before changing its input, which here would unlock the keypad when
-you pick a preset while it is locked.
-
 ## Using Apple Home and Siri
 
-- Tap a memory switch to recall that position. The switch turns off by itself after about one second.
-- Siri: *"Hey Siri, turn on Standing."*
-- Automations and scenes can turn on a preset switch, but keep the [safety notes](#️-safety) in mind.
-- The switch shows that a command was sent. It does **not** show the desk's current height.
+HomeKit has no generic picker, so the plugin reuses the Television service: the
+desk's four "inputs" are its memory presets, and the Home app shows them as a
+picker. The Home app therefore shows media controls.
+
+- **Presets.** Open the accessory and choose a preset in the input picker. The
+  selected input is the last preset chosen in HomeKit. It is not the desk's
+  measured height, and it resets to Memory 1 when Homebridge restarts.
+- **Child Lock.** The power button locks the desk's physical keypad so children
+  cannot move it with the buttons. **On = keypad unlocked, off = keypad locked.**
+  The tile shows "Off" while the desk is locked, and *"Hey Siri, turn off
+  GenioDesk"* locks it. The power button never moves the desk, and presets keep
+  working while the keypad is locked. The lock state is read at startup and then
+  at most every 30 seconds when the Home app asks for it, so a change made on the
+  desk itself can take a moment to show up.
+- **Icon.** Only media icons can show the picker (`selectorIcon`). Changing it
+  creates a new accessory: remove the old one in the Home app and add the new one.
+- **Automations** can set the input (preset) or the power state (Child Lock), but
+  keep the [safety notes](#️-safety) in mind.
+
+**Upgrading from 0.1.0?** The four memory switches are removed automatically,
+together with any automations that used them. Add the new accessory as described
+in [Installation](#installation). The old `display` and `childLockControl`
+options are ignored and can be deleted from `config.json`.
 
 ## Troubleshooting
 
@@ -242,7 +225,7 @@ homebridge-tuya with `"deviceOverrides": [{ "id": "<device id>", "category": "hi
 - Hardware validation is pending. See below.
 - Needs Tuya Cloud and internet access. There is no local LAN control yet.
 - Relies on the Tuya IoT Core trial, which must be extended periodically.
-- The switches don't reflect the desk's height or movement state.
+- The accessory doesn't reflect the desk's height or movement state.
 - Memory positions must be stored with the desk's physical controller.
 - Outbound requests use Node's built-in `fetch`. If your Homebridge host needs an
   HTTP proxy, start Node with `NODE_USE_ENV_PROXY=1` (Node 24+).
@@ -259,7 +242,7 @@ Reports are very welcome.
 ## Architecture and upstream dependency
 
 ```
-Apple HomeKit → Homebridge → Memory preset switches (accessories/)
+Apple HomeKit → Homebridge → Preset selector, external accessory (accessories/)
              → GenioDesk domain service (services/) → DeskTransport
              → Tuya Cloud transport (adapters/) → Tuya Cloud → GenioDesk
 ```
