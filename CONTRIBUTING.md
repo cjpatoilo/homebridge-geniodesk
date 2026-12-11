@@ -4,7 +4,19 @@ Thanks for helping improve Homebridge GenioDesk!
 
 ## Development
 
-Requirements: Node.js 22.12+, 24 or 26.
+Requirements: Node.js 22.12+, 24 or 26. Node.js 20.19+ also works (best effort).
+
+CI tests Node.js 20 against Homebridge 1.x, because Homebridge 2.x requires
+Node.js 22.12+. To reproduce that job locally on Node.js 20:
+
+```bash
+npm ci
+npm install --no-save homebridge@^1.11.4
+npm test && npm run typecheck && npm run build
+```
+
+Tests load HAP-NodeJS through the installed Homebridge (`tests/helpers.ts`), so
+never import `@homebridge/hap-nodejs` or `hap-nodejs` directly in tests.
 
 ```bash
 npm ci

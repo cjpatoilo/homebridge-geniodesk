@@ -15,13 +15,22 @@ concurrency:
 
 jobs:
   build:
-    name: Node ${{ matrix.node-version }}
+    name: Node ${{ matrix.node-version }} / Homebridge ${{ matrix.homebridge }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        # Mirrors the Homebridge support matrix (engines.node in package.json).
-        node-version: [22.x, 24.x, 26.x]
+        # Mirrors engines.node in package.json. Homebridge 2.x requires Node.js 22.12+,
+        # so Node.js 20 (end-of-life, best-effort support) is tested against Homebridge 1.x.
+        include:
+          - node-version: 20.x
+            homebridge: 1.x
+          - node-version: 22.x
+            homebridge: 2.x
+          - node-version: 24.x
+            homebridge: 2.x
+          - node-version: 26.x
+            homebridge: 2.x
     steps:
       - uses: actions/checkout@v4
 
@@ -32,6 +41,10 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Use Homebridge 1.x
+        if: matrix.homebridge == '1.x'
+        run: npm install --no-save --no-audit --no-fund homebridge@^1.11.4
 
       - name: Lint
         run: npm run lint
