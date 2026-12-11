@@ -48,7 +48,7 @@
   },
   "devDependencies": {
     "@homebridge-plugins/homebridge-tuya": "2.7.1",
-    "@types/node": "^22.20.7",
+    "@types/node": "^26.6.11",
     "@vitest/coverage-v8": "^5.1.2",
     "homebridge": "^2.5.1",
     "husky": "^9.1.7",
