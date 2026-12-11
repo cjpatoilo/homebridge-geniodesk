@@ -27,4 +27,20 @@ describe('package metadata', () => {
   it('keeps required fields minimal', () => {
     expect(schema.schema.required.sort()).toEqual(['accessId', 'accessKey', 'countryCode', 'password', 'username']);
   });
+
+  it('meets the Homebridge Verified package requirements', () => {
+    const scripts = (pkg.scripts ?? {}) as Record<string, string>;
+    // No install-time scripts that could modify the user's system.
+    for (const hook of ['preinstall', 'install', 'postinstall']) {
+      expect(scripts).not.toHaveProperty(hook);
+    }
+    // Runs on every supported LTS Node.js release and on Homebridge 2.x.
+    const engines = pkg.engines as { node: string; homebridge: string };
+    for (const major of ['^22', '^24', '^26']) {
+      expect(engines.node).toContain(major);
+    }
+    expect(engines.homebridge).toContain('^2.0.0');
+    expect(pkg.bugs).toMatchObject({ url: expect.stringContaining('github.com') });
+    expect(pkg.funding).toEqual(expect.arrayContaining([expect.objectContaining({ url: expect.any(String) })]));
+  });
 });

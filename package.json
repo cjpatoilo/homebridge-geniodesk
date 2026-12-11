@@ -21,6 +21,16 @@
     "type": "git",
     "url": "git+https://github.com/cjpatoilo/homebridge-geniodesk.git"
   },
+  "funding": [
+    {
+      "type": "opencollective",
+      "url": "https://opencollective.com/cjpatoilo"
+    },
+    {
+      "type": "patreon",
+      "url": "https://www.patreon.com/cjpatoilo"
+    }
+  ],
   "files": [
     "dist/**/*.js",
     "dist/**/*.d.ts",
