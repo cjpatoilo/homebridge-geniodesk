@@ -27,7 +27,7 @@ npm run check       # All of the above
 ```
 
 To try the plugin locally, run `npm run build && npm link`, then
-`npm link @cjpatoilo/homebridge-geniodesk` inside your Homebridge storage
+`npm link homebridge-geniodesk` inside your Homebridge storage
 directory and start Homebridge with `homebridge -D`.
 
 ### Installing from source
@@ -40,7 +40,7 @@ a link into your home folder, and then logs *No plugin was found*.
 git clone https://github.com/cjpatoilo/homebridge-geniodesk.git
 cd homebridge-geniodesk
 npm ci && npm run build && npm pack
-sudo npm install -g --omit=dev ./cjpatoilo-homebridge-geniodesk-*.tgz
+sudo npm install -g --omit=dev ./homebridge-geniodesk-*.tgz
 sudo systemctl restart homebridge
 ```
 

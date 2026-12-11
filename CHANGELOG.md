@@ -8,6 +8,8 @@ All notable changes to this project are documented here. The format follows
 
 First release.
 
+Published as `homebridge-geniodesk`.
+
 ### Added
 
 - `GenioDeskPlatform` dynamic platform for Homebridge 1.8+ and 2.x, on Node.js 22.12+, 24 and 26.

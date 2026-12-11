@@ -1,5 +1,5 @@
 {
-  "name": "@cjpatoilo/homebridge-geniodesk",
+  "name": "homebridge-geniodesk",
   "displayName": "Homebridge GenioDesk",
   "type": "module",
   "version": "0.1.0",

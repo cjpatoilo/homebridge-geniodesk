@@ -80,7 +80,7 @@ Node.js 20 is not supported: it reached end of life on 30 April 2026.
 ## Installation
 
 1. In the Homebridge UI, open **Plugins**, search for **Homebridge GenioDesk** and install it.
-   Or use the command line: `npm install -g @cjpatoilo/homebridge-geniodesk`
+   Or use the command line: `npm install -g homebridge-geniodesk`
 2. Set up the Tuya cloud project (next section).
 3. Configure the plugin in the Homebridge UI and restart Homebridge.
 4. In Apple Home, tap *Add Accessory → More options…*, choose the desk and enter
