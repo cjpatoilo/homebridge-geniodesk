@@ -1,0 +1,61 @@
+{
+  "name": "@cjpatoilo/homebridge-geniodesk",
+  "displayName": "Homebridge GenioDesk",
+  "type": "module",
+  "version": "0.1.0",
+  "description": "Homebridge plugin for GenioDesk smart standing desks.",
+  "author": "cjpatoilo",
+  "license": "MIT",
+  "homepage": "https://github.com/cjpatoilo/homebridge-geniodesk#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cjpatoilo/homebridge-geniodesk.git"
+  },
+  "bugs": {
+    "url": "https://github.com/cjpatoilo/homebridge-geniodesk/issues"
+  },
+  "keywords": [
+    "homebridge-plugin",
+    "homebridge",
+    "homekit",
+    "geniodesk",
+    "standing-desk",
+    "tuya"
+  ],
+  "main": "dist/index.js",
+  "files": [
+    "dist/**/*.js",
+    "dist/**/*.d.ts",
+    "config.schema.json",
+    "CHANGELOG.md",
+    "LICENSE",
+    "README.md"
+  ],
+  "engines": {
+    "node": "^22.12.0 || ^24.0.0 || ^26.0.0",
+    "homebridge": "^1.8.0 || ^2.0.0"
+  },
+  "scripts": {
+    "build": "rimraf ./dist && tsc -p tsconfig.build.json",
+    "lint": "eslint . --max-warnings=0",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "check": "npm run lint && npm run typecheck && npm test && npm run build",
+    "prepublishOnly": "npm run check"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@homebridge-plugins/homebridge-tuya": "2.7.1",
+    "@types/node": "^22.20.7",
+    "eslint": "^10.16.0",
+    "homebridge": "^2.5.1",
+    "rimraf": "^6.1.4",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2"
+  }
+}
