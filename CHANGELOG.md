@@ -8,6 +8,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- `display: "selector"` option: one accessory per desk with a picker for the four presets (HomeKit Television service, published as an external accessory), with a configurable media icon (`selectorIcon`).
 - Best-effort support for Node.js 20.19+ with Homebridge 1.x (Node.js 20 is end of life; Homebridge 2.x requires Node.js 22.12+).
 - CI job for Node.js 20 against Homebridge 1.x.
 

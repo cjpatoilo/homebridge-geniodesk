@@ -60,4 +60,21 @@ describe('defaultEndpoint', () => {
   ])('maps country code %i to %s', (code, endpoint) => {
     expect(defaultEndpoint(code)).toBe(endpoint);
   });
+
+  it('defaults to switches with a set-top-box selector icon', () => {
+    const config = parseConfig(BASE_CONFIG);
+    expect(config.display).toBe('switches');
+    expect(config.selectorIcon).toBe('set-top-box');
+  });
+
+  it('accepts the selector display mode and icon', () => {
+    const config = parseConfig({ ...BASE_CONFIG, display: 'selector', selectorIcon: 'speaker' });
+    expect(config.display).toBe('selector');
+    expect(config.selectorIcon).toBe('speaker');
+  });
+
+  it('rejects unknown display modes and icons', () => {
+    expect(() => parseConfig({ ...BASE_CONFIG, display: 'slider' })).toThrow(ConfigError);
+    expect(() => parseConfig({ ...BASE_CONFIG, selectorIcon: 'desk' })).toThrow(ConfigError);
+  });
 });

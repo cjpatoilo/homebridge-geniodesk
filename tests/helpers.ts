@@ -38,15 +38,19 @@ export class FakePlatformAccessory<T = unknown> {
   readonly services: HapService[] = [new hap.Service.AccessoryInformation()];
   context = {} as T;
 
-  constructor(public displayName: string, public readonly UUID: string) {}
+  constructor(public displayName: string, public readonly UUID: string, public readonly category?: number) {}
 
   getService(type: ServiceConstructor): HapService | undefined {
     return this.services.find((service) => service.UUID === type.UUID);
   }
 
-  addService(type: ServiceConstructor): HapService {
-    const Ctor = type as unknown as new (name?: string) => HapService;
-    const service = new Ctor(this.displayName);
+  getServiceById(type: ServiceConstructor, subtype: string): HapService | undefined {
+    return this.services.find((service) => service.UUID === type.UUID && service.subtype === subtype);
+  }
+
+  addService(type: ServiceConstructor, name?: string, subtype?: string): HapService {
+    const Ctor = type as unknown as new (name?: string, subtype?: string) => HapService;
+    const service = new Ctor(name ?? this.displayName, subtype);
     this.services.push(service);
     return service;
   }
@@ -59,6 +63,7 @@ export interface FakeApi extends EventEmitter {
   registerPlatformAccessories: ReturnType<typeof vi.fn>;
   updatePlatformAccessories: ReturnType<typeof vi.fn>;
   unregisterPlatformAccessories: ReturnType<typeof vi.fn>;
+  publishExternalAccessories: ReturnType<typeof vi.fn>;
 }
 
 export function createApi(): FakeApi & API {
@@ -69,6 +74,7 @@ export function createApi(): FakeApi & API {
   api.registerPlatformAccessories = vi.fn();
   api.updatePlatformAccessories = vi.fn();
   api.unregisterPlatformAccessories = vi.fn();
+  api.publishExternalAccessories = vi.fn();
   return api as FakeApi & API;
 }
 

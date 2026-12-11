@@ -2,6 +2,7 @@ import type { API, DynamicPlatformPlugin, Logging, PlatformAccessory, PlatformCo
 
 import type { MemoryPresetContext, PresetActivator } from './accessories/memory-preset.js';
 import { MemoryPresetAccessory, presetAccessoryUuid } from './accessories/memory-preset.js';
+import { PresetSelectorAccessory, selectorAccessoryUuid, selectorCategory } from './accessories/preset-selector.js';
 import { TuyaCloudTransport } from './adapters/tuya.js';
 import { ConfigError, parseConfig } from './config.js';
 import { DISCOVERY_RETRY_MAX_MS, DISCOVERY_RETRY_MIN_MS, PRESET_NUMBERS } from './constants.js';
@@ -26,12 +27,15 @@ function isPresetContext(value: unknown): value is MemoryPresetContext {
 }
 
 /**
- * Homebridge dynamic platform. Exposes one momentary switch accessory per
- * memory preset of each compatible GenioDesk.
+ * Homebridge dynamic platform. Depending on `display`, exposes each compatible
+ * GenioDesk either as one momentary switch per memory preset (bridged, cached)
+ * or as one preset selector (an external Television accessory).
  */
 export class GenioDeskPlatform implements DynamicPlatformPlugin {
   private readonly cached = new Map<string, PlatformAccessory<MemoryPresetContext>>();
   private readonly handlers = new Map<string, MemoryPresetAccessory>();
+  /** Selectors are external accessories: published once per process, never cached. */
+  private readonly selectors = new Map<string, PresetSelectorAccessory>();
   private readonly config: GenioDeskConfig | undefined;
   private readonly service: GenioDeskService | undefined;
   private retryTimer: NodeJS.Timeout | undefined;
@@ -125,8 +129,13 @@ export class GenioDeskPlatform implements DynamicPlatformPlugin {
     const added: PlatformAccessory<MemoryPresetContext>[] = [];
     const updated: PlatformAccessory<MemoryPresetContext>[] = [];
 
+    const selectorMode = this.config?.display === 'selector';
     for (const desk of desks) {
       this.log.info(`Found ${desk.model} "${desk.name}" (${desk.id}).`);
+      if (selectorMode) {
+        this.synchronizeSelector(desk);
+        continue;
+      }
       for (const preset of PRESET_NUMBERS) {
         const uuid = presetAccessoryUuid(this.api, desk.id, preset);
         active.add(uuid);
@@ -154,13 +163,38 @@ export class GenioDeskPlatform implements DynamicPlatformPlugin {
     const stale = [...this.cached.values()].filter((accessory) => !active.has(accessory.UUID));
     if (stale.length > 0) {
       for (const accessory of stale) {
-        this.log.info(`Removing "${accessory.displayName}": desk no longer available or excluded.`);
+        const reason = selectorMode ? 'replaced by the preset selector' : 'desk no longer available or excluded';
+        this.log.info(`Removing "${accessory.displayName}": ${reason}.`);
         this.handlers.get(accessory.UUID)?.dispose();
         this.handlers.delete(accessory.UUID);
         this.cached.delete(accessory.UUID);
       }
       this.api.unregisterPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, stale);
     }
+  }
+
+  private synchronizeSelector(desk: Desk): void {
+    const existing = this.selectors.get(desk.id);
+    if (existing) {
+      existing.update(desk);
+      return;
+    }
+    if (!this.config || !this.service) {
+      return;
+    }
+    const icon = this.config.selectorIcon;
+    const accessory = new this.api.platformAccessory(
+      desk.name,
+      selectorAccessoryUuid(this.api, desk.id, icon),
+      selectorCategory(this.api, icon),
+    );
+    const selector = new PresetSelectorAccessory(accessory, desk.id, { api: this.api, log: this.log, activator: this.service });
+    selector.update(desk);
+    this.selectors.set(desk.id, selector);
+    this.api.publishExternalAccessories(PLUGIN_NAME, [accessory]);
+    this.log.info(
+      `Publishing preset selector "${desk.name}". Add it in the Home app (Add Accessory > More options) with the bridge setup code.`,
+    );
   }
 
   private handleDiscoveryError(error: unknown): void {
