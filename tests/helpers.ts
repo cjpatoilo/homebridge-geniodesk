@@ -1,26 +1,51 @@
 import { EventEmitter } from 'node:events';
+import { createRequire } from 'node:module';
+import { pathToFileURL } from 'node:url';
 
-import * as hap from '@homebridge/hap-nodejs';
 import type { API, Logging, PlatformConfig } from 'homebridge';
 import { vi } from 'vitest';
 
 import type { DataPointCommand, DataPointSpec, DeskTransport, DeviceInfo } from '../src/types.js';
 
-type ServiceConstructor = typeof hap.Service & { readonly UUID: string };
+export type HAP = API['hap'];
+type HapService = InstanceType<HAP['Service']>;
+type ServiceConstructor = HAP['Service'] & { readonly UUID: string };
+
+/**
+ * Loads the HAP-NodeJS build that the installed Homebridge itself uses:
+ * `@homebridge/hap-nodejs` for Homebridge 2.x, `hap-nodejs` for Homebridge 1.x
+ * (the Node.js 20 CI job runs against Homebridge 1.x).
+ */
+async function loadHap(): Promise<HAP> {
+  const requireFromHomebridge = createRequire(createRequire(import.meta.url).resolve('homebridge'));
+  for (const name of ['@homebridge/hap-nodejs', 'hap-nodejs']) {
+    let entry: string;
+    try {
+      entry = requireFromHomebridge.resolve(name);
+    } catch {
+      continue;
+    }
+    const module = await import(pathToFileURL(entry).href) as HAP & { default?: HAP };
+    return module.Service ? module : module.default as HAP;
+  }
+  throw new Error('HAP-NodeJS not found next to the installed Homebridge.');
+}
+
+export const hap: HAP = await loadHap();
 
 /** Minimal stand-in for Homebridge's PlatformAccessory backed by real HAP services. */
 export class FakePlatformAccessory<T = unknown> {
-  readonly services: hap.Service[] = [new hap.Service.AccessoryInformation()];
+  readonly services: HapService[] = [new hap.Service.AccessoryInformation()];
   context = {} as T;
 
   constructor(public displayName: string, public readonly UUID: string) {}
 
-  getService(type: ServiceConstructor): hap.Service | undefined {
+  getService(type: ServiceConstructor): HapService | undefined {
     return this.services.find((service) => service.UUID === type.UUID);
   }
 
-  addService(type: ServiceConstructor): hap.Service {
-    const Ctor = type as unknown as new (name?: string) => hap.Service;
+  addService(type: ServiceConstructor): HapService {
+    const Ctor = type as unknown as new (name?: string) => HapService;
     const service = new Ctor(this.displayName);
     this.services.push(service);
     return service;
@@ -28,7 +53,7 @@ export class FakePlatformAccessory<T = unknown> {
 }
 
 export interface FakeApi extends EventEmitter {
-  hap: typeof hap;
+  hap: HAP;
   platformAccessory: typeof FakePlatformAccessory;
   registerPlatform: ReturnType<typeof vi.fn>;
   registerPlatformAccessories: ReturnType<typeof vi.fn>;
