@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import type { TuyaApi } from '../src/adapters/tuya.js';
-import { TuyaCloudTransport } from '../src/adapters/tuya.js';
-import { TuyaApiError } from '../src/errors.js';
+import type { TuyaApi } from './tuya.js';
+import { TuyaCloudTransport } from './tuya.js';
+import { TuyaApiError } from '../errors.js';
 
 function fakeApi(routes: Record<string, unknown>, commandResult: unknown = true) {
   const api = {
@@ -23,7 +23,15 @@ describe('TuyaCloudTransport', () => {
     const api = fakeApi({
       '/v1.0/users/uid-1/homes': [{ home_id: 1 }, { home_id: 2 }],
       '/v1.0/homes/1/devices': [
-        { id: 'desk1', name: 'Desk', category: 'sjz', product_id: 'ftbc8rp8ipksdfpv', product_name: 'geniodesk', online: true, local_key: 'secret' },
+        {
+          id: 'desk1',
+          name: 'Desk',
+          category: 'sjz',
+          product_id: 'ftbc8rp8ipksdfpv',
+          product_name: 'geniodesk',
+          online: true,
+          local_key: 'secret',
+        },
       ],
       '/v1.0/homes/2/devices': [
         { id: 'desk1', name: 'Desk (shared)', category: 'sjz', product_id: 'ftbc8rp8ipksdfpv', online: true },
@@ -73,7 +81,9 @@ describe('TuyaCloudTransport', () => {
 
   it('treats a non-true command result as a failure', async () => {
     const api = fakeApi({}, false);
-    await expect(new TuyaCloudTransport(api).sendCommand('desk1', { code: 'level', value: 'level_1' })).rejects.toBeInstanceOf(TuyaApiError);
+    await expect(new TuyaCloudTransport(api).sendCommand('desk1', { code: 'level', value: 'level_1' })).rejects.toBeInstanceOf(
+      TuyaApiError,
+    );
   });
 
   it('rejects device IDs that could alter the request path', async () => {
@@ -85,7 +95,9 @@ describe('TuyaCloudTransport', () => {
   });
 
   it('reads the device status', async () => {
-    const api = fakeApi({ '/v1.0/devices/desk1/status': [{ code: 'child_lock', value: true }, { value: 'no code' }, { code: 'level', value: 'level_2' }] });
+    const api = fakeApi({
+      '/v1.0/devices/desk1/status': [{ code: 'child_lock', value: true }, { value: 'no code' }, { code: 'level', value: 'level_2' }],
+    });
     await expect(new TuyaCloudTransport(api).getDeviceStatus('desk1')).resolves.toEqual([
       { code: 'child_lock', value: true },
       { code: 'level', value: 'level_2' },

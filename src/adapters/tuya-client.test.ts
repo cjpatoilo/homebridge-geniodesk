@@ -2,16 +2,10 @@ import { createHash } from 'node:crypto';
 
 import { describe, expect, it, vi } from 'vitest';
 
-import type { FetchLike } from '../src/adapters/tuya-client.js';
-import { buildStringToSign, computeSignature, TuyaOpenApiClient } from '../src/adapters/tuya-client.js';
-import {
-  AuthenticationError,
-  CloudUnavailableError,
-  CommandOutcomeUnknownError,
-  DeviceOfflineError,
-  TuyaApiError,
-} from '../src/errors.js';
-import type { TuyaCredentials } from '../src/types.js';
+import type { FetchLike } from './tuya-client.js';
+import { buildStringToSign, computeSignature, TuyaOpenApiClient } from './tuya-client.js';
+import { AuthenticationError, CloudUnavailableError, CommandOutcomeUnknownError, DeviceOfflineError, TuyaApiError } from '../errors.js';
+import type { TuyaCredentials } from '../types.js';
 
 const CREDENTIALS: TuyaCredentials = {
   accessId: 'test-access-id-123',
@@ -72,17 +66,28 @@ describe('TuyaOpenApiClient', () => {
     });
     expect(login.body).not.toContain('super-secret-password');
     expect(get.headers.access_token).toBe('access-token-1');
-    expect(get.headers.sign).toBe(computeSignature(
-      CREDENTIALS.accessId, CREDENTIALS.accessKey, 'access-token-1', 1_700_000_000_000, 'nonce-1',
-      buildStringToSign(CREDENTIALS.accessId, 'GET', '/v1.0/users/uid-1/homes', undefined, ''),
-    ));
+    expect(get.headers.sign).toBe(
+      computeSignature(
+        CREDENTIALS.accessId,
+        CREDENTIALS.accessKey,
+        'access-token-1',
+        1_700_000_000_000,
+        'nonce-1',
+        buildStringToSign(CREDENTIALS.accessId, 'GET', '/v1.0/users/uid-1/homes', undefined, ''),
+      ),
+    );
     expect(JSON.stringify(calls)).not.toContain(CREDENTIALS.accessKey);
   });
 
   it('follows the platform_url returned at login', async () => {
-    const { fetch, calls } = recorder((call) => call.url.includes(LOGIN_PATH)
-      ? json({ success: true, result: { access_token: 'a', refresh_token: 'r', uid: 'u', expire_time: 7200, platform_url: 'https://openapi.tuyaeu.com' } })
-      : json({ success: true, result: [] }));
+    const { fetch, calls } = recorder((call) =>
+      call.url.includes(LOGIN_PATH)
+        ? json({
+            success: true,
+            result: { access_token: 'a', refresh_token: 'r', uid: 'u', expire_time: 7200, platform_url: 'https://openapi.tuyaeu.com' },
+          })
+        : json({ success: true, result: [] }),
+    );
     await new TuyaOpenApiClient(CREDENTIALS, { fetch }).get('/v1.0/x');
     expect(calls[1]?.url).toBe('https://openapi.tuyaeu.com/v1.0/x');
   });
@@ -129,10 +134,16 @@ describe('TuyaOpenApiClient', () => {
     expect(paths).toEqual([LOGIN_PATH, '/a', '/v1.0/token/refresh-token-1', LOGIN_PATH, '/b']);
     // Token management APIs are signed without an access token.
     const refresh = calls[2] as Call;
-    expect(refresh.headers.sign).toBe(computeSignature(
-      CREDENTIALS.accessId, CREDENTIALS.accessKey, '', now, refresh.headers.nonce as string,
-      buildStringToSign(CREDENTIALS.accessId, 'GET', '/v1.0/token/refresh-token-1', undefined, ''),
-    ));
+    expect(refresh.headers.sign).toBe(
+      computeSignature(
+        CREDENTIALS.accessId,
+        CREDENTIALS.accessKey,
+        '',
+        now,
+        refresh.headers.nonce as string,
+        buildStringToSign(CREDENTIALS.accessId, 'GET', '/v1.0/token/refresh-token-1', undefined, ''),
+      ),
+    );
   });
 
   it('re-authenticates once when a request is rejected for an invalid token', async () => {
@@ -156,9 +167,12 @@ describe('TuyaOpenApiClient', () => {
   });
 
   it('maps device offline responses', async () => {
-    const { fetch } = recorder((call) => (call.url.includes(LOGIN_PATH) ? loginOk() : json({ success: false, code: 2001, msg: 'device is offline' })));
-    await expect(new TuyaOpenApiClient(CREDENTIALS, { fetch }).request('POST', '/c', { body: {}, idempotent: false }))
-      .rejects.toBeInstanceOf(DeviceOfflineError);
+    const { fetch } = recorder((call) =>
+      call.url.includes(LOGIN_PATH) ? loginOk() : json({ success: false, code: 2001, msg: 'device is offline' }),
+    );
+    await expect(
+      new TuyaOpenApiClient(CREDENTIALS, { fetch }).request('POST', '/c', { body: {}, idempotent: false }),
+    ).rejects.toBeInstanceOf(DeviceOfflineError);
   });
 
   it('explains expired API subscriptions', async () => {
@@ -198,8 +212,9 @@ describe('TuyaOpenApiClient', () => {
         commandAttempts++;
         return respond();
       });
-      await expect(new TuyaOpenApiClient(CREDENTIALS, { fetch }).request('POST', '/c', { body: {}, idempotent: false }))
-        .rejects.toBeInstanceOf(CommandOutcomeUnknownError);
+      await expect(
+        new TuyaOpenApiClient(CREDENTIALS, { fetch }).request('POST', '/c', { body: {}, idempotent: false }),
+      ).rejects.toBeInstanceOf(CommandOutcomeUnknownError);
       expect(commandAttempts).toBe(1);
     }
   });
@@ -223,7 +238,13 @@ describe('TuyaOpenApiClient', () => {
     now = 10 * 60_000;
     await client.get('/b');
     const output = debug.mock.calls.flat().join('\n');
-    for (const secret of ['very-secret-token', 'refresh-very-secret-token', CREDENTIALS.accessKey, CREDENTIALS.password, CREDENTIALS.username]) {
+    for (const secret of [
+      'very-secret-token',
+      'refresh-very-secret-token',
+      CREDENTIALS.accessKey,
+      CREDENTIALS.password,
+      CREDENTIALS.username,
+    ]) {
       expect(output).not.toContain(secret);
     }
   });

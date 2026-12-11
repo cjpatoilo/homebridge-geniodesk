@@ -1,17 +1,16 @@
 # Homebridge GenioDesk
 
-[![CI](https://github.com/cjpatoilo/homebridge-geniodesk/actions/workflows/ci.yml/badge.svg)](https://github.com/cjpatoilo/homebridge-geniodesk/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+> Recall your GenioDesk memory presets and lock its keypad from Apple Home.
 
-Homebridge plugin for GenioDesk smart standing desks. Each desk appears in Apple
-Home as one accessory: a picker for its four memory presets, and a power button
-that locks the desk's keypad (Child Lock).
+[![CI Status](https://github.com/cjpatoilo/homebridge-geniodesk/actions/workflows/ci.yml/badge.svg)](https://github.com/cjpatoilo/homebridge-geniodesk/actions/workflows/ci.yml)
+[![Version Status](https://badge.fury.io/js/homebridge-geniodesk.svg)](https://www.npmjs.com/package/homebridge-geniodesk)
+[![Download Status](https://img.shields.io/npm/dt/homebridge-geniodesk.svg)](https://www.npmjs.com/package/homebridge-geniodesk)
 
-> **Status: 0.1.0.** Discovery, preset recall and Child Lock have been validated on
-> a GenioDesk PRO Smart. Some safety checks are still open. See
-> [Hardware validation status](#hardware-validation-status).
+## Why it's awesome
 
-## Features
+No Home Assistant, no device overrides, no Tuya data points to learn. **Homebridge GenioDesk** finds your GenioDesk smart standing desk in your Tuya account and shows it in Apple Home as one accessory: a picker for its four memory presets, and a power button that locks the desk's keypad (Child Lock). Set it up in the Homebridge UI and we'll take care of the rest for you.
+
+_NOTE: Discovery, preset recall and Child Lock have been validated on a GenioDesk PRO Smart. Some safety checks are still open. See [Hardware validation status](#hardware-validation-status)._
 
 - One accessory per desk with a picker for **Memory 1–4**. Choosing a preset recalls that stored position.
 - **Child Lock** on the power button: on = keypad unlocked, off = keypad locked (desks with the `child_lock` data point).
@@ -77,10 +76,10 @@ future improvement.
 
 Node.js 20 is not supported: it reached end of life on 30 April 2026.
 
-## Installation
+## Getting Started
 
 1. In the Homebridge UI, open **Plugins**, search for **Homebridge GenioDesk** and install it.
-   Or use the command line: `npm install -g @cjpatoilo/homebridge-geniodesk`
+   Or use the command line: `npm install -g homebridge-geniodesk`
 2. Set up the Tuya cloud project (next section).
 3. Configure the plugin in the Homebridge UI and restart Homebridge.
 4. In Apple Home, tap *Add Accessory → More options…*, choose the desk and enter
@@ -166,7 +165,7 @@ derived from the device ID and icon, so renaming never re-creates the accessory.
 Apple Home may keep the name you gave it there. Rename it in the Home app if
 needed.
 
-## Using Apple Home and Siri
+## Usage
 
 HomeKit has no generic picker, so the plugin reuses the Television service: the
 desk's four "inputs" are its memory presets, and the Home app shows them as a
@@ -202,7 +201,7 @@ picker. The Home app therefore shows media controls.
 | `The desk is offline` | Check the desk's power and Wi-Fi, and confirm it responds in the Smart Life app. |
 | `Command outcome unknown` | The network failed while the command was being sent. It was **not** retried, to avoid unexpected movement. Try again once the desk is idle. |
 | Presets or Child Lock fail although the desk was found | In the cloud project's **Devices** tab, the desk's **Device Permission** must be **Controllable**, not **Read**. Click **Change** next to it. |
-| `No plugin was found for the platform "GenioDeskPlatform"` (Homebridge message) | The plugin is not installed where Homebridge can read it. If you installed from a local clone, install a packed copy instead of a link: see [Installing from source](CONTRIBUTING.md#installing-from-source). |
+| `No plugin was found for the platform "GenioDeskPlatform"` (Homebridge message) | The plugin is not installed where Homebridge can read it. If you installed from a local clone, install a packed copy instead of a link: see [Installing from source](.github/contributing.md#installing-from-source). |
 | The accessory does not show up in *Add Accessory → More options…* | It is still paired, for example after removing it from the Home app while Homebridge was offline. Stop Homebridge, move `persist/AccessoryInfo.<ID>.json` and `persist/IdentifierCache.<ID>.json` out of the Homebridge storage folder (`<ID>` is the accessory's MAC address without colons, listed in **Settings → Reset Individual Bridges**), and start Homebridge again. |
 | `Access token rejected … several integrations` | You are using the same Tuya account in another integration (e.g. homebridge-tuya or Home Assistant). The plugin signs in again automatically. |
 
@@ -262,7 +261,7 @@ upstream contribution.
 
 ## Contributing
 
-Contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md).
+Want to contribute? Follow these [recommendations](.github/contributing.md).
 
 ## Disclaimer
 
@@ -272,4 +271,4 @@ project. All trademarks belong to their respective owners. Use at your own risk.
 
 ## License
 
-[MIT](LICENSE) © cjpatoilo
+Designed with ♥ by [CJ Patoilo](https://github.com/cjpatoilo). Licensed under the [MIT License](license).

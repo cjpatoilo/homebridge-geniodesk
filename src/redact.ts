@@ -25,9 +25,7 @@ export function redactObject<T>(value: T, depth = 0): T {
   }
   const result: Record<string, unknown> = {};
   for (const [key, item] of Object.entries(value as Record<string, unknown>)) {
-    result[key] = SENSITIVE_KEY.test(key) && item !== null && typeof item !== 'object'
-      ? MASK
-      : redactObject(item, depth + 1);
+    result[key] = SENSITIVE_KEY.test(key) && item !== null && typeof item !== 'object' ? MASK : redactObject(item, depth + 1);
   }
   return result as T;
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { ConfigError, defaultEndpoint, parseConfig } from '../src/config.js';
-import { BASE_CONFIG } from './helpers.js';
+import { ConfigError, defaultEndpoint, parseConfig } from './config.js';
+import { BASE_CONFIG } from './test-helpers.js';
 
 describe('parseConfig', () => {
   it('accepts the minimal configuration with sensible defaults', () => {
@@ -25,7 +25,9 @@ describe('parseConfig', () => {
   });
 
   it('accepts a known endpoint and rejects arbitrary hosts', () => {
-    expect(parseConfig({ ...BASE_CONFIG, endpoint: 'https://openapi.tuyaeu.com/' }).credentials.endpoint).toBe('https://openapi.tuyaeu.com');
+    expect(parseConfig({ ...BASE_CONFIG, endpoint: 'https://openapi.tuyaeu.com/' }).credentials.endpoint).toBe(
+      'https://openapi.tuyaeu.com',
+    );
     expect(() => parseConfig({ ...BASE_CONFIG, endpoint: 'https://evil.example.com' })).toThrow(/endpoint/);
   });
 
@@ -33,7 +35,10 @@ describe('parseConfig', () => {
     const config = parseConfig({
       ...BASE_CONFIG,
       presetNames: { memory1: 'Sitting', memory2: ' Standing ', memory3: '' },
-      devices: [{ id: 'abc123', name: 'Office', presetNames: { memory4: 'Tall' } }, { id: 'def456', exclude: true }],
+      devices: [
+        { id: 'abc123', name: 'Office', presetNames: { memory4: 'Tall' } },
+        { id: 'def456', exclude: true },
+      ],
     });
     expect(config.presetNames).toEqual({ 1: 'Sitting', 2: 'Standing' });
     expect(config.devices).toEqual([
@@ -77,7 +82,6 @@ describe('defaultEndpoint', () => {
     expect(parseConfig(BASE_CONFIG).childLock).toBe(true);
     expect(parseConfig({ ...BASE_CONFIG, childLock: false }).childLock).toBe(false);
   });
-
 
   it('ignores empty placeholder rows saved by the Homebridge UI', () => {
     const config = parseConfig({

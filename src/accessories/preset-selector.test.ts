@@ -1,11 +1,11 @@
 import type { PlatformAccessory } from 'homebridge';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { PresetActivator } from '../src/accessories/preset-selector.js';
-import { displayOrderTlv, PresetSelectorAccessory, selectorAccessoryUuid, selectorCategory } from '../src/accessories/preset-selector.js';
-import { CommandOutcomeUnknownError, DeskBusyError } from '../src/errors.js';
-import type { Desk } from '../src/types.js';
-import { createApi, createLog, FakePlatformAccessory, hap } from './helpers.js';
+import type { PresetActivator } from './preset-selector.js';
+import { displayOrderTlv, PresetSelectorAccessory, selectorAccessoryUuid, selectorCategory } from './preset-selector.js';
+import { CommandOutcomeUnknownError, DeskBusyError } from '../errors.js';
+import type { Desk } from '../types.js';
+import { createApi, createLog, FakePlatformAccessory, hap } from '../test-helpers.js';
 
 const DESK: Desk = {
   id: 'desk1',
@@ -41,8 +41,12 @@ describe('PresetSelectorAccessory', () => {
     const { accessory, tv, activator } = setup();
     const inputs = accessory.services.filter((service) => service.UUID === hap.Service.InputSource.UUID);
     expect(inputs).toHaveLength(4);
-    expect(inputs.map((input) => input.getCharacteristic(hap.Characteristic.ConfiguredName).value))
-      .toEqual(['Sitting', 'Standing', 'Position 3', 'Position 4']);
+    expect(inputs.map((input) => input.getCharacteristic(hap.Characteristic.ConfiguredName).value)).toEqual([
+      'Sitting',
+      'Standing',
+      'Position 3',
+      'Position 4',
+    ]);
     expect(inputs.map((input) => input.getCharacteristic(hap.Characteristic.Identifier).value)).toEqual([1, 2, 3, 4]);
     expect(tv.linkedServices).toHaveLength(4);
     expect(tv.getCharacteristic(hap.Characteristic.ConfiguredName).value).toBe('Office');
@@ -116,12 +120,20 @@ describe('PresetSelectorAccessory Child Lock', () => {
     };
     const activator = { activatePreset: vi.fn(async () => undefined) };
     const selector = new PresetSelectorAccessory(accessory as unknown as PlatformAccessory, 'desk1', {
-      api, log, activator, childLock, childLockRefreshMs: 30_000,
+      api,
+      log,
+      activator,
+      childLock,
+      childLockRefreshMs: 30_000,
     });
     selector.update(DESK);
     const tv = accessory.getService(hap.Service.Television)!;
     return {
-      accessory, selector, childLock, activator, log,
+      accessory,
+      selector,
+      childLock,
+      activator,
+      log,
       active: tv.getCharacteristic(hap.Characteristic.Active),
       identifier: tv.getCharacteristic(hap.Characteristic.ActiveIdentifier),
     };

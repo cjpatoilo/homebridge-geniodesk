@@ -45,6 +45,9 @@ jobs:
         if: matrix.homebridge == '1.x'
         run: npm install --no-save --no-audit --no-fund homebridge@^1.11.4
 
+      - name: Format check
+        run: npm run format:check
+
       - name: Lint
         run: npm run lint
 
@@ -62,7 +65,7 @@ jobs:
           npm pack --dry-run --json > pack.json
           node -e '
             const files = require("./pack.json")[0].files.map((f) => f.path);
-            const required = ["dist/index.js", "config.schema.json", "package.json", "README.md", "LICENSE"];
+            const required = ["dist/index.js", "config.schema.json", "package.json", "readme.md", "license"];
             const missing = required.filter((f) => !files.includes(f));
             const forbidden = files.filter((f) => /^(src|tests|docs|\.github)\/|\.map$|\.env|config\.json$/.test(f));
             if (missing.length || forbidden.length) {

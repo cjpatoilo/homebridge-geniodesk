@@ -1,11 +1,11 @@
 import type { PlatformAccessory, PlatformConfig } from 'homebridge';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { AuthenticationError, CloudUnavailableError } from '../src/errors.js';
-import registerPlugin from '../src/index.js';
-import { GenioDeskPlatform } from '../src/platform.js';
-import { PLATFORM_NAME, PLUGIN_NAME } from '../src/settings.js';
-import { allLogOutput, BASE_CONFIG, createApi, createLog, FakePlatformAccessory, FakeTransport, geniodesk, hap } from './helpers.js';
+import { AuthenticationError, CloudUnavailableError } from './errors.js';
+import registerPlugin from './index.js';
+import { GenioDeskPlatform } from './platform.js';
+import { PLATFORM_NAME, PLUGIN_NAME } from './settings.js';
+import { allLogOutput, BASE_CONFIG, createApi, createLog, FakePlatformAccessory, FakeTransport, geniodesk, hap } from './test-helpers.js';
 
 const CONFIG: PlatformConfig = { ...BASE_CONFIG, presetNames: { memory1: 'Sitting', memory2: 'Standing' } };
 
@@ -53,8 +53,12 @@ describe('GenioDeskPlatform', () => {
     expect(api.publishExternalAccessories).toHaveBeenCalledWith(PLUGIN_NAME, expect.any(Array));
     expect(selectors[0]!.category).toBe(hap.Categories.TV_SET_TOP_BOX);
     const inputs = selectors[0]!.services.filter((service) => service.UUID === hap.Service.InputSource.UUID);
-    expect(inputs.map((input) => input.getCharacteristic(hap.Characteristic.ConfiguredName).value))
-      .toEqual(['Sitting', 'Standing', 'Desk desk1 Memory 3', 'Desk desk1 Memory 4']);
+    expect(inputs.map((input) => input.getCharacteristic(hap.Characteristic.ConfiguredName).value)).toEqual([
+      'Sitting',
+      'Standing',
+      'Desk desk1 Memory 3',
+      'Desk desk1 Memory 4',
+    ]);
     expect(api.registerPlatformAccessories).not.toHaveBeenCalled();
     expect(transport.sendCommand).not.toHaveBeenCalled();
   });

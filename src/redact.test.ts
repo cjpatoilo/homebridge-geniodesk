@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { redactObject, redactString } from '../src/redact.js';
+import { redactObject, redactString } from './redact.js';
 
 describe('redaction', () => {
   it('removes every occurrence of known secrets', () => {
@@ -14,7 +14,9 @@ describe('redaction', () => {
   it('masks sensitive keys in nested objects without mutating the input', () => {
     const input = { result: { access_token: 'tok', refresh_token: 'ref', uid: 'u1', nested: [{ local_key: 'lk', name: 'Desk' }] } };
     const output = redactObject(input);
-    expect(output).toEqual({ result: { access_token: '***', refresh_token: '***', uid: '***', nested: [{ local_key: '***', name: 'Desk' }] } });
+    expect(output).toEqual({
+      result: { access_token: '***', refresh_token: '***', uid: '***', nested: [{ local_key: '***', name: 'Desk' }] },
+    });
     expect(input.result.access_token).toBe('tok');
   });
 });

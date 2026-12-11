@@ -41,7 +41,7 @@ function parseValues(raw: string | undefined): Record<string, unknown> {
   }
   try {
     const parsed: unknown = JSON.parse(raw);
-    return parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed as Record<string, unknown> : {};
+    return parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : {};
   } catch {
     return {};
   }
@@ -62,11 +62,11 @@ export class TuyaCloudTransport implements DeskTransport {
 
   async listDevices(): Promise<DeviceInfo[]> {
     const uid = await this.api.userId();
-    const homes = await this.api.get<TuyaHome[] | undefined>(`/v1.0/users/${encodeURIComponent(uid)}/homes`) ?? [];
+    const homes = (await this.api.get<TuyaHome[] | undefined>(`/v1.0/users/${encodeURIComponent(uid)}/homes`)) ?? [];
     const devices = new Map<string, DeviceInfo>();
     for (const home of homes) {
       const path = `/v1.0/homes/${encodeURIComponent(String(home.home_id))}/devices`;
-      const homeDevices = await this.api.get<TuyaDevice[] | undefined>(path) ?? [];
+      const homeDevices = (await this.api.get<TuyaDevice[] | undefined>(path)) ?? [];
       for (const device of homeDevices) {
         // A device shared across homes is reported more than once.
         if (typeof device.id !== 'string' || devices.has(device.id)) {
@@ -93,9 +93,10 @@ export class TuyaCloudTransport implements DeskTransport {
 
   async getDeviceStatus(deviceId: string): Promise<DataPointStatus[]> {
     assertValidDeviceId(deviceId);
-    const status = await this.api.get<readonly { readonly code?: unknown; readonly value?: unknown }[] | undefined>(
-      `/v1.0/devices/${deviceId}/status`,
-    ) ?? [];
+    const status =
+      (await this.api.get<readonly { readonly code?: unknown; readonly value?: unknown }[] | undefined>(
+        `/v1.0/devices/${deviceId}/status`,
+      )) ?? [];
     return status
       .filter((entry): entry is { code: string; value: unknown } => typeof entry?.code === 'string')
       .map((entry) => ({ code: entry.code, value: entry.value }));

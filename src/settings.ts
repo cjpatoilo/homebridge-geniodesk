@@ -2,4 +2,4 @@
 export const PLATFORM_NAME = 'GenioDeskPlatform';
 
 /** Must match the `name` field in `package.json`. */
-export const PLUGIN_NAME = '@cjpatoilo/homebridge-geniodesk';
+export const PLUGIN_NAME = 'homebridge-geniodesk';
