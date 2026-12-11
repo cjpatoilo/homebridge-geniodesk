@@ -54,6 +54,26 @@ export function selectorAccessoryUuid(api: API, deskId: string, icon: SelectorIc
   return api.hap.uuid.generate(`geniodesk:${deskId}:selector:${icon}`);
 }
 
+/**
+ * Encodes the HomeKit `DisplayOrder` TLV8 value: one `0x01` item (4-byte
+ * little-endian identifier) per input, separated by empty `0x00` items.
+ * Without it the Home app lists inputs in an arbitrary order.
+ */
+export function displayOrderTlv(identifiers: readonly number[]): string {
+  const parts: Buffer[] = [];
+  identifiers.forEach((identifier, index) => {
+    if (index > 0) {
+      parts.push(Buffer.from([0x00, 0x00]));
+    }
+    const item = Buffer.alloc(6);
+    item.writeUInt8(0x01, 0);
+    item.writeUInt8(4, 1);
+    item.writeUInt32LE(identifier, 2);
+    parts.push(item);
+  });
+  return Buffer.concat(parts).toString('base64');
+}
+
 function isPreset(value: CharacteristicValue): value is PresetNumber {
   return PRESET_NUMBERS.includes(value as PresetNumber);
 }
@@ -119,7 +139,8 @@ export class PresetSelectorAccessory {
       this.television.addLinkedService(input);
       this.inputs.set(preset, input);
     }
-
+    // Show the inputs as Memory 1, 2, 3, 4 in the Home app.
+    this.television.setCharacteristic(Characteristic.DisplayOrder, displayOrderTlv(PRESET_NUMBERS));
   }
 
   get childLockState(): boolean {

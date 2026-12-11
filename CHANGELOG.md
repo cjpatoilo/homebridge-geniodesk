@@ -15,6 +15,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- The Home app now lists the presets in order (Memory 1, 2, 3, 4) via the Television `DisplayOrder` characteristic.
 - Empty rows in `devices` (such as `{ "exclude": false }`, saved by the Homebridge UI form) no longer stop the plugin with "Every entry in "devices" needs an "id"". Rows that set a name, preset names or `exclude: true` without an ID are still rejected.
 
 ### Changed
