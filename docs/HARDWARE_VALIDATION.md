@@ -72,6 +72,6 @@ Then:
 
 | Date | Tester | Firmware / app version | Homebridge / Node | Result | Notes |
 |------|--------|------------------------|-------------------|--------|-------|
-|      |        |                        |                   |        |       |
+| 2026-12-11 | @cjpatoilo | GenioDesk PRO Smart (`ftbc8rp8ipksdfpv`), Tuya Smart app | Homebridge 2.5.1 / Node.js 22.24.0, Orange Pi Zero 3 | Partial pass | A (discovery) and B (preset recall through the selector) passed. C3 passed: with Child Lock on, the keypad does not move the desk and HomeKit presets still work. C1, C2, C4 and D not tested yet. |
 
 Please share results (without device IDs or credentials) in a GitHub issue.

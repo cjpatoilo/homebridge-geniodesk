@@ -3,8 +3,8 @@ import type { PresetNumber } from './types.js';
 /**
  * GenioDesk PRO Smart device profile.
  *
- * Community-reported via a Home Assistant Tuya diagnostics dump; pending
- * validation against physical hardware (see docs/HARDWARE_VALIDATION.md).
+ * First reported via a Home Assistant Tuya diagnostics dump; validated on a
+ * physical desk in December 2026 (see docs/HARDWARE_VALIDATION.md).
  */
 export const GENIODESK_MANUFACTURER = 'GenioDesk';
 

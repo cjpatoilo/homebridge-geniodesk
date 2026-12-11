@@ -31,11 +31,27 @@ To try the plugin locally, run `npm run build && npm link`, then
 `npm link @cjpatoilo/homebridge-geniodesk` inside your Homebridge storage
 directory and start Homebridge with `homebridge -D`.
 
+### Installing from source
+
+To run an unpublished version on a Homebridge server, install a packed copy, not
+a link. Homebridge usually runs as its own user (`homebridge`), which cannot read
+a link into your home folder, and then logs *No plugin was found*.
+
+```bash
+git clone https://github.com/cjpatoilo/homebridge-geniodesk.git
+cd homebridge-geniodesk
+npm ci && npm run build && npm pack
+sudo npm install -g --omit=dev ./cjpatoilo-homebridge-geniodesk-*.tgz
+sudo systemctl restart homebridge
+```
+
+Repeat the last four commands (after `git pull`) to update.
+
 ## Guidelines
 
-- Keep the scope focused: the MVP only recalls stored memory presets.
-  Height sliders, manual up/down, memory programming and scheduled movements
-  are intentionally out of scope.
+- Keep the scope focused: the plugin recalls stored memory presets and toggles
+  the keypad Child Lock. Height sliders, manual up/down, memory programming and
+  scheduled movements are intentionally out of scope.
 - Never add code that could move the desk without an explicit user action, and
   never retry a command whose outcome is uncertain. See
   [ADR 0001](docs/adr/0001-tuya-transport.md).
