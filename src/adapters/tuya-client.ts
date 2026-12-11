@@ -1,13 +1,7 @@
 import { createHash, createHmac, randomUUID } from 'node:crypto';
 
 import { REQUEST_TIMEOUT_MS } from '../constants.js';
-import {
-  AuthenticationError,
-  CloudUnavailableError,
-  CommandOutcomeUnknownError,
-  DeviceOfflineError,
-  TuyaApiError,
-} from '../errors.js';
+import { AuthenticationError, CloudUnavailableError, CommandOutcomeUnknownError, DeviceOfflineError, TuyaApiError } from '../errors.js';
 import { redactString } from '../redact.js';
 import type { TuyaCredentials } from '../types.js';
 
@@ -70,16 +64,19 @@ const DEVICE_OFFLINE_CODE = '2001';
 
 const LOGIN_ERROR_MESSAGES: Readonly<Record<string, string>> = {
   '1004': 'Invalid signature. Check your Access ID and Access Secret.',
-  '1106': 'Permission denied. Check country code, username, password and app schema, '
-    + 'and that the app account is linked to your Tuya cloud project.',
+  '1106':
+    'Permission denied. Check country code, username, password and app schema, ' +
+    'and that the app account is linked to your Tuya cloud project.',
   '1114': 'Invalid client. Check your Access ID and Access Secret.',
   '2401': 'The Tuya/Smart Life app username or password is wrong.',
-  '2406': 'Wrong data center. Select the data center where your app account is located '
-    + 'and make sure it is linked to your Tuya cloud project.',
+  '2406':
+    'Wrong data center. Select the data center where your app account is located ' +
+    'and make sure it is linked to your Tuya cloud project.',
 };
 
-const API_NOT_SUBSCRIBED = 'Required Tuya Cloud API is not authorized. In the Tuya Developer Platform open your project > '
-  + 'Service API and authorize "IoT Core" and "Authorization Token Management".';
+const API_NOT_SUBSCRIBED =
+  'Required Tuya Cloud API is not authorized. In the Tuya Developer Platform open your project > ' +
+  'Service API and authorize "IoT Core" and "Authorization Token Management".';
 
 const API_ERROR_MESSAGES: Readonly<Record<string, string>> = {
   '1106': 'Permission denied by Tuya Cloud. Make sure the device belongs to the linked app account.',
@@ -130,10 +127,12 @@ export function computeSignature(
 
 function isTokenResult(value: unknown): value is TokenResult {
   const record = value as Partial<TokenResult> | undefined;
-  return typeof record?.access_token === 'string'
-    && typeof record.refresh_token === 'string'
-    && typeof record.uid === 'string'
-    && typeof record.expire_time === 'number';
+  return (
+    typeof record?.access_token === 'string' &&
+    typeof record.refresh_token === 'string' &&
+    typeof record.uid === 'string' &&
+    typeof record.expire_time === 'number'
+  );
 }
 
 export class TuyaOpenApiClient {
@@ -146,7 +145,10 @@ export class TuyaOpenApiClient {
   private readonly timeoutMs: number;
   private readonly debug: (message: string) => void;
 
-  constructor(private readonly credentials: TuyaCredentials, options: TuyaClientOptions = {}) {
+  constructor(
+    private readonly credentials: TuyaCredentials,
+    options: TuyaClientOptions = {},
+  ) {
     this.endpoint = credentials.endpoint;
     this.fetchImpl = options.fetch ?? ((url, init) => fetch(url, init));
     this.now = options.now ?? Date.now;
@@ -220,15 +222,20 @@ export class TuyaOpenApiClient {
   private async login(): Promise<Session> {
     const { countryCode, username, password, appSchema } = this.credentials;
     const isPreHashed = /^[a-f0-9]{32}$/i.test(password);
-    const response = await this.send<unknown>('POST', LOGIN_PATH, {
-      idempotent: true,
-      body: {
-        country_code: countryCode,
-        username,
-        password: isPreHashed ? password.toLowerCase() : createHash('md5').update(password).digest('hex'),
-        schema: appSchema,
+    const response = await this.send<unknown>(
+      'POST',
+      LOGIN_PATH,
+      {
+        idempotent: true,
+        body: {
+          country_code: countryCode,
+          username,
+          password: isPreHashed ? password.toLowerCase() : createHash('md5').update(password).digest('hex'),
+          schema: appSchema,
+        },
       },
-    }, '');
+      '',
+    );
 
     if (!response.success || !isTokenResult(response.result)) {
       const code = String(response.code ?? 'unknown');
@@ -277,8 +284,14 @@ export class TuyaOpenApiClient {
     const nonce = this.nonce();
     const { accessId, accessKey } = this.credentials;
     const signToken = path.startsWith(TOKEN_PATH_PREFIX) ? '' : accessToken;
-    const sign = computeSignature(accessId, accessKey, signToken, timestamp, nonce,
-      buildStringToSign(accessId, method, path, options.query, bodyText));
+    const sign = computeSignature(
+      accessId,
+      accessKey,
+      signToken,
+      timestamp,
+      nonce,
+      buildStringToSign(accessId, method, path, options.query, bodyText),
+    );
 
     const search = options.query
       ? `?${new URLSearchParams(Object.entries(options.query).map(([key, value]): [string, string] => [key, String(value)])).toString()}`
@@ -286,24 +299,26 @@ export class TuyaOpenApiClient {
     const logPath = path.startsWith(TOKEN_PATH_PREFIX) ? TOKEN_PATH_PREFIX : path;
     this.debug(`${method} ${logPath}`);
 
-    const fail = (reason: string, cause?: unknown): Error => options.idempotent
-      ? new CloudUnavailableError(`Tuya Cloud request failed: ${reason}`, { cause })
-      : new CommandOutcomeUnknownError(
-        `Command outcome unknown (${reason}). It was not retried to avoid unexpected movement.`, { cause });
+    const fail = (reason: string, cause?: unknown): Error =>
+      options.idempotent
+        ? new CloudUnavailableError(`Tuya Cloud request failed: ${reason}`, { cause })
+        : new CommandOutcomeUnknownError(`Command outcome unknown (${reason}). It was not retried to avoid unexpected movement.`, {
+            cause,
+          });
 
     let response: Response;
     try {
       response = await this.fetchImpl(`${this.endpoint}${path}${search}`, {
         method,
         headers: {
-          't': String(timestamp),
-          'client_id': accessId,
-          'nonce': nonce,
+          t: String(timestamp),
+          client_id: accessId,
+          nonce: nonce,
           'Signature-Headers': 'client_id',
-          'sign': sign,
-          'sign_method': 'HMAC-SHA256',
-          'access_token': accessToken,
-          'lang': 'en',
+          sign: sign,
+          sign_method: 'HMAC-SHA256',
+          access_token: accessToken,
+          lang: 'en',
           'Content-Type': 'application/json',
         },
         body: bodyText === '' ? undefined : bodyText,

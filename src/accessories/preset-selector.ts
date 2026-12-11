@@ -109,7 +109,8 @@ export class PresetSelectorAccessory {
     this.television = accessory.getService(Service.Television) ?? accessory.addService(Service.Television);
     this.television.setCharacteristic(Characteristic.SleepDiscoveryMode, Characteristic.SleepDiscoveryMode.ALWAYS_DISCOVERABLE);
     this.television.updateCharacteristic(Characteristic.Active, Characteristic.Active.ACTIVE);
-    this.television.getCharacteristic(Characteristic.Active)
+    this.television
+      .getCharacteristic(Characteristic.Active)
       .onGet(() => {
         if (!this.lockOnPower) {
           return Characteristic.Active.ACTIVE;
@@ -117,11 +118,10 @@ export class PresetSelectorAccessory {
         void this.refreshChildLock();
         return this.activeValue();
       })
-      .onSet((value) => (this.lockOnPower
-        ? this.handleChildLock(value !== Characteristic.Active.ACTIVE)
-        : this.handleActive(value)));
+      .onSet((value) => (this.lockOnPower ? this.handleChildLock(value !== Characteristic.Active.ACTIVE) : this.handleActive(value)));
     this.television.updateCharacteristic(Characteristic.ActiveIdentifier, this.selected);
-    this.television.getCharacteristic(Characteristic.ActiveIdentifier)
+    this.television
+      .getCharacteristic(Characteristic.ActiveIdentifier)
       .onGet(() => this.selected)
       .onSet((value) => this.handleSelect(value));
     // Required by the Control Center remote; the desk has no remote keys.
@@ -129,8 +129,8 @@ export class PresetSelectorAccessory {
 
     for (const preset of PRESET_NUMBERS) {
       const subtype = `memory-${preset}`;
-      const input = accessory.getServiceById(Service.InputSource, subtype)
-        ?? accessory.addService(Service.InputSource, `Memory ${preset}`, subtype);
+      const input =
+        accessory.getServiceById(Service.InputSource, subtype) ?? accessory.addService(Service.InputSource, `Memory ${preset}`, subtype);
       input
         .setCharacteristic(Characteristic.Identifier, preset)
         .setCharacteristic(Characteristic.IsConfigured, Characteristic.IsConfigured.CONFIGURED)
@@ -161,7 +161,8 @@ export class PresetSelectorAccessory {
       return this.lockRead ?? Promise.resolve();
     }
     this.lockReadAt = Date.now();
-    this.lockRead = controller.readChildLock(this.deskId)
+    this.lockRead = controller
+      .readChildLock(this.deskId)
       .then((locked) => {
         this.locked = locked;
         this.pushLockState();
@@ -196,14 +197,10 @@ export class PresetSelectorAccessory {
   update(desk: Desk): void {
     const { Characteristic, Service } = this.options.api.hap;
     this.accessory.displayName = desk.name;
-    this.television
-      .setCharacteristic(Characteristic.Name, desk.name)
-      .setCharacteristic(Characteristic.ConfiguredName, desk.name);
+    this.television.setCharacteristic(Characteristic.Name, desk.name).setCharacteristic(Characteristic.ConfiguredName, desk.name);
     for (const [preset, input] of this.inputs) {
       const name = desk.presetNames[preset];
-      input
-        .setCharacteristic(Characteristic.Name, name)
-        .setCharacteristic(Characteristic.ConfiguredName, name);
+      input.setCharacteristic(Characteristic.Name, name).setCharacteristic(Characteristic.ConfiguredName, name);
     }
     (this.accessory.getService(Service.AccessoryInformation) ?? this.accessory.addService(Service.AccessoryInformation))
       .setCharacteristic(Characteristic.Manufacturer, GENIODESK_MANUFACTURER)

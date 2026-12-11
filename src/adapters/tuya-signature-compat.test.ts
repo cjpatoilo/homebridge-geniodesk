@@ -18,9 +18,11 @@ interface UpstreamTuyaOpenAPI {
 }
 
 const upstreamPackage = require('@homebridge-plugins/homebridge-tuya/package.json') as { version: string };
-const UpstreamClass = (require('@homebridge-plugins/homebridge-tuya/dist/core/TuyaOpenAPI.js') as {
-  default: new (endpoint: string, accessId: string, accessKey: string) => UpstreamTuyaOpenAPI;
-}).default;
+const UpstreamClass = (
+  require('@homebridge-plugins/homebridge-tuya/dist/core/TuyaOpenAPI.js') as {
+    default: new (endpoint: string, accessId: string, accessKey: string) => UpstreamTuyaOpenAPI;
+  }
+).default;
 
 const ACCESS_ID = 'compat-access-id';
 const ACCESS_KEY = 'compat-access-key';
@@ -36,7 +38,12 @@ describe('Tuya signature compatibility with upstream homebridge-tuya', () => {
     ['GET', '/v1.0/users/uid/homes', undefined, undefined],
     ['GET', '/v1.0/devices', { device_ids: 'a,b', page_size: 20 }, undefined],
     ['POST', '/v1.0/devices/abc/commands', undefined, { commands: [{ code: 'level', value: 'level_2' }] }],
-    ['POST', '/v1.0/iot-01/associated-users/actions/authorized-login', undefined, { country_code: 55, username: 'u', password: 'p', schema: 'smartlife' }],
+    [
+      'POST',
+      '/v1.0/iot-01/associated-users/actions/authorized-login',
+      undefined,
+      { country_code: 55, username: 'u', password: 'p', schema: 'smartlife' },
+    ],
   ] as const)('%s %s', (method, path, query, body) => {
     const bodyText = body === undefined ? '' : JSON.stringify(body);
     const ours = buildStringToSign(ACCESS_ID, method, path, query, bodyText);
@@ -44,7 +51,8 @@ describe('Tuya signature compatibility with upstream homebridge-tuya', () => {
     expect(ours).toBe(theirs);
 
     const timestamp = 1_700_000_000_123;
-    expect(computeSignature(ACCESS_ID, ACCESS_KEY, 'token', timestamp, 'nonce', ours))
-      .toBe(upstream._getSign(ACCESS_ID, ACCESS_KEY, 'token', timestamp, 'nonce', theirs));
+    expect(computeSignature(ACCESS_ID, ACCESS_KEY, 'token', timestamp, 'nonce', ours)).toBe(
+      upstream._getSign(ACCESS_ID, ACCESS_KEY, 'token', timestamp, 'nonce', theirs),
+    );
   });
 });

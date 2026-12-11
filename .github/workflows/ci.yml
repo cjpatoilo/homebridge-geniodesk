@@ -45,6 +45,9 @@ jobs:
         if: matrix.homebridge == '1.x'
         run: npm install --no-save --no-audit --no-fund homebridge@^1.11.4
 
+      - name: Format check
+        run: npm run format:check
+
       - name: Lint
         run: npm run lint
 

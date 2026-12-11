@@ -53,8 +53,12 @@ describe('GenioDeskPlatform', () => {
     expect(api.publishExternalAccessories).toHaveBeenCalledWith(PLUGIN_NAME, expect.any(Array));
     expect(selectors[0]!.category).toBe(hap.Categories.TV_SET_TOP_BOX);
     const inputs = selectors[0]!.services.filter((service) => service.UUID === hap.Service.InputSource.UUID);
-    expect(inputs.map((input) => input.getCharacteristic(hap.Characteristic.ConfiguredName).value))
-      .toEqual(['Sitting', 'Standing', 'Desk desk1 Memory 3', 'Desk desk1 Memory 4']);
+    expect(inputs.map((input) => input.getCharacteristic(hap.Characteristic.ConfiguredName).value)).toEqual([
+      'Sitting',
+      'Standing',
+      'Desk desk1 Memory 3',
+      'Desk desk1 Memory 4',
+    ]);
     expect(api.registerPlatformAccessories).not.toHaveBeenCalled();
     expect(transport.sendCommand).not.toHaveBeenCalled();
   });

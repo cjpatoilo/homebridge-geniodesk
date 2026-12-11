@@ -39,16 +39,15 @@ Try to solve one problem per pull request; this increases the chances of accepta
 
 ## Style Guide
 
-Look at how the code is being maintained; we must always be consistent. **Homebridge GenioDesk** is written in strict TypeScript (ESM) and uses [ESLint](https://eslint.org/) with `typescript-eslint`:
+Look at how the code is being maintained; we must always be consistent. **Homebridge GenioDesk** is written in strict TypeScript (ESM), formatted with [oxfmt](https://oxc.rs/docs/guide/usage/formatter) and linted with [oxlint](https://oxc.rs/docs/guide/usage/linter) (configuration in `.oxfmtrc.json` and `.oxlintrc.json`):
 
-- Use semicolons and single quotes.
-- Use 2 spaces for indentation.
+- Let `npm run format` handle layout: semicolons, single quotes, 2 spaces, trailing commas, 140 columns.
 - Use `type` imports for types.
 - Use curly braces for every block.
 - No `any` and no unused variables.
 - No `console`: log through the Homebridge logger, and never log secrets.
 
-A pre-commit hook ([husky](https://typicode.github.io/husky/) and [lint-staged](https://github.com/lint-staged/lint-staged)) runs `eslint --fix` on the staged files. It is installed automatically by `npm install`.
+A pre-commit hook ([husky](https://typicode.github.io/husky/) and [lint-staged](https://github.com/lint-staged/lint-staged)) runs `oxfmt` and `oxlint --fix` on the staged files. It is installed automatically by `npm install`.
 
 _NOTE: the repository has an `.editorconfig` file, which most editors support, to apply these settings._
 
@@ -57,7 +56,8 @@ _NOTE: the repository has an `.editorconfig` file, which most editors support, t
 First install [Node.js](https://nodejs.org/en/download/) 22.12+, 24 or 26 (`nvm use` picks the version in `.nvmrc`). Then install the dependencies with `npm ci` and run:
 
 ```bash
-npm run lint        # ESLint
+npm run format      # oxfmt (npm run format:check only checks)
+npm run lint        # oxlint
 npm run typecheck   # TypeScript (strict)
 npm test            # Vitest with coverage (all external calls are mocked)
 npm run build       # Compile to dist/
