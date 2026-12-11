@@ -36,6 +36,7 @@ Try to solve one problem per pull request; this increases the chances of accepta
 - Add or update tests for every behaviour change. Tests must never contact real Tuya services or devices.
 - Never commit credentials, tokens, local keys, device IDs or personal diagnostics dumps.
 - Write code, comments, commits and documentation in English.
+- Keep the plugin within the [Homebridge Verified requirements](../docs/HOMEBRIDGE_VERIFIED.md): no install scripts, no analytics, no files outside the Homebridge storage directory, and no unhandled exceptions.
 
 ## Style Guide
 

@@ -16,6 +16,9 @@ updates:
     ignore:
       # Pinned on purpose: the request-signature compatibility test targets this exact version.
       - dependency-name: '@homebridge-plugins/homebridge-tuya'
+      # Types must match the oldest supported Node.js (22), not the newest.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
 
   - package-ecosystem: github-actions
     directory: /
