@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { TuyaApi } from './tuya.js';
 import { TuyaCloudTransport } from './tuya.js';
+import { TuyaOpenApiClient } from './tuya-client.js';
 import { TuyaApiError } from '../errors.js';
 
 function fakeApi(routes: Record<string, unknown>, commandResult: unknown = true) {
@@ -108,5 +109,57 @@ describe('TuyaCloudTransport', () => {
     const api = fakeApi({});
     await expect(new TuyaCloudTransport(api).getDeviceStatus('a/b')).rejects.toBeInstanceOf(TuyaApiError);
     expect(api.get).not.toHaveBeenCalled();
+  });
+
+  it('creates a transport backed by the Tuya OpenAPI client', () => {
+    const transport = TuyaCloudTransport.create({
+      accessId: 'id',
+      accessKey: 'key',
+      countryCode: 55,
+      username: 'user',
+      password: 'pass',
+      appSchema: 'smartlife',
+      endpoint: 'https://openapi.tuyaus.com',
+    });
+    expect(transport).toBeInstanceOf(TuyaCloudTransport);
+    expect((transport as unknown as { api: unknown }).api).toBeInstanceOf(TuyaOpenApiClient);
+  });
+
+  it('tolerates empty responses and missing device fields', async () => {
+    const api = fakeApi({
+      '/v1.0/users/uid-1/homes': undefined,
+      '/v1.0/devices/desk1/specifications': undefined,
+      '/v1.0/devices/desk1/status': undefined,
+    });
+    const transport = new TuyaCloudTransport(api);
+    await expect(transport.listDevices()).resolves.toEqual([]);
+    await expect(transport.getDeviceFunctions('desk1')).resolves.toEqual([]);
+    await expect(transport.getDeviceStatus('desk1')).resolves.toEqual([]);
+
+    const sparse = fakeApi({
+      '/v1.0/users/uid-1/homes': [{ home_id: 1 }, { home_id: 2 }],
+      '/v1.0/homes/1/devices': undefined,
+      '/v1.0/homes/2/devices': [{ id: 'd1' }],
+    });
+    await expect(new TuyaCloudTransport(sparse).listDevices()).resolves.toEqual([
+      { id: 'd1', name: 'd1', category: '', productId: '', productName: undefined, online: false },
+    ]);
+  });
+
+  it('treats missing or non-object function values as empty', async () => {
+    const api = fakeApi({
+      '/v1.0/devices/desk1/specifications': {
+        functions: [
+          { code: 'a', type: 'Boolean' },
+          { code: 'b', type: 'Enum', values: '[1,2]' },
+          { code: 'c', type: 'Enum', values: 'null' },
+        ],
+      },
+    });
+    await expect(new TuyaCloudTransport(api).getDeviceFunctions('desk1')).resolves.toEqual([
+      { code: 'a', type: 'Boolean', values: {} },
+      { code: 'b', type: 'Enum', values: {} },
+      { code: 'c', type: 'Enum', values: {} },
+    ]);
   });
 });

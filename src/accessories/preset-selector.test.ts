@@ -227,4 +227,98 @@ describe('selector helpers', () => {
     expect(selectorAccessoryUuid(api, 'desk1', 'set-top-box')).not.toBe(selectorAccessoryUuid(api, 'desk1', 'speaker'));
     expect(selectorAccessoryUuid(api, 'desk1', 'set-top-box')).not.toBe(selectorAccessoryUuid(api, 'desk2', 'set-top-box'));
   });
+
+  describe('PresetSelectorAccessory edge cases', () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    function lockSelector(childLock: { readChildLock: () => Promise<boolean>; setChildLock: () => Promise<void> }) {
+      const api = createApi();
+      const log = createLog();
+      const accessory = new FakePlatformAccessory('Office', selectorAccessoryUuid(api, 'desk1', 'set-top-box'));
+      const selector = new PresetSelectorAccessory(accessory as unknown as PlatformAccessory, 'desk1', {
+        api,
+        log,
+        activator: { activatePreset: vi.fn<PresetActivator['activatePreset']>() },
+        childLock,
+      });
+      selector.update(DESK);
+      const active = accessory.getService(hap.Service.Television)!.getCharacteristic(hap.Characteristic.Active);
+      return { log, selector, active };
+    }
+
+    it('accepts remote keys without doing anything', async () => {
+      const { tv, activator } = setup();
+      await tv.getCharacteristic(hap.Characteristic.RemoteKey).handleSetRequest(hap.Characteristic.RemoteKey.SELECT);
+      expect(activator.activatePreset).not.toHaveBeenCalled();
+    });
+
+    it('adds the accessory information service when it is missing', () => {
+      const api = createApi();
+      const accessory = new FakePlatformAccessory('Office', 'uuid');
+      accessory.services.splice(0, accessory.services.length);
+      const selector = new PresetSelectorAccessory(accessory as unknown as PlatformAccessory, 'desk1', {
+        api,
+        log: createLog(),
+        activator: { activatePreset: vi.fn<PresetActivator['activatePreset']>() },
+      });
+      selector.update(DESK);
+      expect(accessory.getService(hap.Service.AccessoryInformation)!.getCharacteristic(hap.Characteristic.Model).value).toBe('PRO Smart');
+    });
+
+    it('keeps power on when HomeKit turns it on without Child Lock', async () => {
+      vi.useFakeTimers();
+      const { active } = setup();
+      await active.handleSetRequest(hap.Characteristic.Active.ACTIVE);
+      vi.runAllTimers();
+      expect(active.value).toBe(hap.Characteristic.Active.ACTIVE);
+    });
+
+    it('logs unexpected errors when recalling a preset', async () => {
+      const { identifier, log } = setup(async () => {
+        throw new Error('socket hang up');
+      });
+      await expect(identifier.handleSetRequest(2)).rejects.toBe(hap.HAPStatus.SERVICE_COMMUNICATION_FAILURE);
+      expect(log.error).toHaveBeenCalledWith(expect.stringContaining('Unexpected error.'));
+      expect(log.debug).toHaveBeenCalledWith(expect.stringContaining('socket hang up'));
+    });
+
+    it('logs unexpected errors when reading the Child Lock', async () => {
+      const { selector, log } = lockSelector({
+        readChildLock: async () => {
+          throw new Error('weird');
+        },
+        setChildLock: async () => undefined,
+      });
+      await selector.refreshChildLock(true);
+      expect(log.debug).toHaveBeenCalledWith(expect.stringContaining('Could not read Child Lock: Unexpected error.'));
+    });
+
+    it('reports a busy Child Lock command and keeps the state', async () => {
+      const { active, selector, log } = lockSelector({
+        readChildLock: async () => false,
+        setChildLock: async () => {
+          throw new DeskBusyError('busy');
+        },
+      });
+      await expect(active.handleSetRequest(hap.Characteristic.Active.INACTIVE)).rejects.toBe(hap.HAPStatus.RESOURCE_BUSY);
+      expect(selector.childLockState).toBe(false);
+      expect(log.warn).toHaveBeenCalledWith(expect.stringContaining('Ignored: busy'));
+    });
+
+    it('reports unexpected errors when unlocking', async () => {
+      const childLock = {
+        readChildLock: async () => true,
+        setChildLock: async () => {
+          throw new Error('nope');
+        },
+      };
+      const { active, selector, log } = lockSelector(childLock);
+      await selector.refreshChildLock(true);
+      await expect(active.handleSetRequest(hap.Characteristic.Active.ACTIVE)).rejects.toBe(hap.HAPStatus.SERVICE_COMMUNICATION_FAILURE);
+      expect(selector.childLockState).toBe(true);
+      expect(log.error).toHaveBeenCalledWith(expect.stringContaining('Failed to turn Child Lock off: Unexpected error.'));
+    });
+  });
 });
