@@ -248,4 +248,117 @@ describe('TuyaOpenApiClient', () => {
       expect(output).not.toContain(secret);
     }
   });
+
+  it('uses the global fetch by default', async () => {
+    const fetch = vi.fn<FetchLike>(async (url) => (url.includes(LOGIN_PATH) ? loginOk() : json({ success: true, result: 'ok' })));
+    vi.stubGlobal('fetch', fetch);
+    try {
+      await expect(new TuyaOpenApiClient(CREDENTIALS).get('/a')).resolves.toBe('ok');
+      expect(fetch).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('reuses a valid session without signing in again', async () => {
+    const { fetch, calls } = recorder((call) => (call.url.includes(LOGIN_PATH) ? loginOk() : json({ success: true, result: 1 })));
+    const client = new TuyaOpenApiClient(CREDENTIALS, { fetch, now: () => 0 });
+    await client.get('/a');
+    await client.get('/b');
+    expect(calls.map((call) => new URL(call.url).pathname)).toEqual([LOGIN_PATH, '/a', '/b']);
+  });
+
+  it('uses a refreshed token when the refresh succeeds', async () => {
+    let now = 0;
+    const debug = vi.fn<(message: string) => void>();
+    const { fetch, calls } = recorder((call) => {
+      if (call.url.includes(LOGIN_PATH)) {
+        return loginOk('token-1', 120);
+      }
+      if (call.url.includes('/v1.0/token/')) {
+        return json({ success: true, result: { access_token: 'token-2', refresh_token: 'refresh-2', uid: 'uid-1', expire_time: 7200 } });
+      }
+      return json({ success: true, result: 'ok' });
+    });
+    const client = new TuyaOpenApiClient(CREDENTIALS, { fetch, debug, now: () => now });
+    await client.get('/a');
+    now = 10 * 60_000;
+    await client.get('/b');
+
+    expect(calls.map((call) => new URL(call.url).pathname)).toEqual([LOGIN_PATH, '/a', '/v1.0/token/refresh-token-1', '/b']);
+    expect(calls[3]?.headers.access_token).toBe('token-2');
+    expect(debug).toHaveBeenCalledWith('Access token refreshed.');
+  });
+
+  it('signs in again when the token refresh cannot reach Tuya Cloud', async () => {
+    let now = 0;
+    const { fetch, calls } = recorder((call) => {
+      if (call.url.includes('/v1.0/token/')) {
+        throw new TypeError('network down');
+      }
+      return call.url.includes(LOGIN_PATH) ? loginOk(`token-${calls.length}`, 120) : json({ success: true, result: 'ok' });
+    });
+    const client = new TuyaOpenApiClient(CREDENTIALS, { fetch, now: () => now });
+    await client.get('/a');
+    now = 10 * 60_000;
+    await client.get('/b');
+    expect(calls.map((call) => new URL(call.url).pathname)).toEqual([LOGIN_PATH, '/a', '/v1.0/token/refresh-token-1', LOGIN_PATH, '/b']);
+  });
+
+  it('sends a pre-hashed MD5 password as is, in lower case', async () => {
+    const hashed = createHash('md5').update('super-secret-password').digest('hex').toUpperCase();
+    const { fetch, calls } = recorder(() => loginOk());
+    await new TuyaOpenApiClient({ ...CREDENTIALS, password: hashed }, { fetch }).userId();
+    expect(JSON.parse(calls[0]?.body ?? '{}').password).toBe(hashed.toLowerCase());
+  });
+
+  it.each([
+    ['an API error code', { success: false, code: 28841002 }, /code 28841002\): Your Tuya Cloud API subscription has expired/],
+    ['no code and no message', { success: false }, /code unknown\): Unknown error/],
+    ['a successful response without a token', { success: true, result: {} }, /code unknown\): Unknown error/],
+  ])('explains login failures with %s', async (_label, body, message) => {
+    const { fetch } = recorder(() => json(body));
+    const error = await new TuyaOpenApiClient(CREDENTIALS, { fetch }).userId().catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(AuthenticationError);
+    expect((error as Error).message).toMatch(message);
+  });
+
+  it('reports API errors without a code or message', async () => {
+    const { fetch } = recorder((call) => (call.url.includes(LOGIN_PATH) ? loginOk() : json({ success: false })));
+    const error = await new TuyaOpenApiClient(CREDENTIALS, { fetch }).get('/a').catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(TuyaApiError);
+    expect((error as TuyaApiError).code).toBe('unknown');
+    expect((error as Error).message).toBe('Tuya Cloud error (code unknown): Unknown error');
+  });
+
+  it('sends query parameters and signs them', async () => {
+    const { fetch, calls } = recorder((call) => (call.url.includes(LOGIN_PATH) ? loginOk() : json({ success: true, result: 1 })));
+    await new TuyaOpenApiClient(CREDENTIALS, { fetch, now: () => 1, nonce: () => 'n' }).get('/v1.0/devices', {
+      page_size: 20,
+      kind: 'desk',
+    });
+    const request = calls[1] as Call;
+    expect(request.url).toBe('https://openapi.tuyaus.com/v1.0/devices?page_size=20&kind=desk');
+    expect(request.headers.sign).toBe(
+      computeSignature(
+        CREDENTIALS.accessId,
+        CREDENTIALS.accessKey,
+        'access-token-1',
+        1,
+        'n',
+        buildStringToSign(CREDENTIALS.accessId, 'GET', '/v1.0/devices', { page_size: 20, kind: 'desk' }, ''),
+      ),
+    );
+  });
+
+  it.each([
+    ['an array', []],
+    ['null', null],
+    ['an object without success', { result: 1 }],
+  ])('rejects responses shaped as %s', async (_label, body) => {
+    const { fetch } = recorder((call) => (call.url.includes(LOGIN_PATH) ? loginOk() : json(body)));
+    const error = await new TuyaOpenApiClient(CREDENTIALS, { fetch }).get('/a').catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(CloudUnavailableError);
+    expect((error as Error).message).toContain('unexpected response shape');
+  });
 });

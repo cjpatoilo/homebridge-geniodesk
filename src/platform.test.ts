@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { AuthenticationError, CloudUnavailableError } from './errors.js';
 import registerPlugin from './index.js';
+import { TuyaCloudTransport } from './adapters/tuya.js';
 import { GenioDeskPlatform } from './platform.js';
 import { PLATFORM_NAME, PLUGIN_NAME } from './settings.js';
 import { allLogOutput, BASE_CONFIG, createApi, createLog, FakePlatformAccessory, FakeTransport, geniodesk, hap } from './test-helpers.js';
@@ -177,5 +178,40 @@ describe('GenioDeskPlatform', () => {
     api.emit('shutdown');
     await vi.advanceTimersByTimeAsync(60 * 60_000);
     expect(transport.listDevices).toHaveBeenCalledTimes(1);
+  });
+
+  it('rethrows unexpected configuration errors', () => {
+    expect(() => new GenioDeskPlatform(createLog(), null as unknown as PlatformConfig, createApi())).toThrow(TypeError);
+  });
+
+  it('creates the Tuya Cloud transport by default and routes its debug output to the log', () => {
+    const create = vi.spyOn(TuyaCloudTransport, 'create');
+    const log = createLog();
+    new GenioDeskPlatform(log, CONFIG, createApi());
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ username: BASE_CONFIG.username }), expect.any(Object));
+    const options = create.mock.calls[0]![1]!;
+    options.debug?.('GET /v1.0/x');
+    expect(log.debug).toHaveBeenCalledWith('GET /v1.0/x');
+  });
+
+  it('explains skipped devices and warns when no desk is found', async () => {
+    const transport = new FakeTransport();
+    transport.devices = [geniodesk('other', { productId: 'unknown-product' })];
+    const { api, log, platform } = start({ transport });
+    await platform.discover();
+    expect(log.info).toHaveBeenCalledWith(expect.stringContaining('Skipping "Desk other" (other): unverified product ID'));
+    expect(log.warn).toHaveBeenCalledWith('No compatible GenioDesk found in the linked Tuya account.');
+    expect(published(api)).toHaveLength(0);
+  });
+
+  it('logs unexpected discovery errors generically and retries', async () => {
+    vi.useFakeTimers();
+    const transport = new FakeTransport();
+    transport.listDevices.mockRejectedValueOnce(new Error(`boom ${String(BASE_CONFIG.password)}`));
+    const { log, platform } = start({ transport });
+    await platform.discover();
+    expect(log.warn).toHaveBeenCalledWith(expect.stringContaining('Unexpected error during discovery.'));
+    expect(log.debug).toHaveBeenCalledWith(expect.stringContaining('boom'));
+    expect(allLogOutput(log)).not.toContain(String(BASE_CONFIG.password));
   });
 });

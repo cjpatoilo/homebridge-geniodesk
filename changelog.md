@@ -19,6 +19,6 @@ Published as `homebridge-geniodesk`.
 - Child Lock on the selector's power button (`child_lock` data point): on = keypad unlocked, off = keypad locked. The state is read from the device status on demand. Disable with `childLock: false`.
 - Safety measures: single-attempt commands, overlap rejection, no movement during startup, discovery or restore, and the power button never moves the desk.
 - Empty placeholder rows in `devices`, as saved by the Homebridge UI form, are ignored.
-- Homebridge UI configuration schema, CI (Node.js 22, 24 and 26; Homebridge 1.x and 2.x), tag-based npm release workflow with provenance, Dependabot, issue and pull request templates, tests next to the code with enforced coverage thresholds, oxfmt formatting and oxlint linting with a pre-commit hook, ADR, and hardware validation checklist.
+- Homebridge UI configuration schema, CI (Node.js 22, 24 and 26; Homebridge 1.x and 2.x), tag-based npm release workflow with provenance, Dependabot, issue and pull request templates, tests next to the code with 100% coverage enforced, oxfmt formatting and oxlint linting with a pre-commit hook, ADR, and hardware validation checklist.
 
 [0.1.0]: https://github.com/cjpatoilo/homebridge-geniodesk/releases/tag/v0.1.0
