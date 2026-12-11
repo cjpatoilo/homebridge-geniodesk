@@ -1,5 +1,5 @@
 import { TuyaApiError } from '../errors.js';
-import type { DataPointCommand, DataPointSpec, DeskTransport, DeviceInfo, TuyaCredentials } from '../types.js';
+import type { DataPointCommand, DataPointSpec, DataPointStatus, DeskTransport, DeviceInfo, TuyaCredentials } from '../types.js';
 import type { TuyaClientOptions } from './tuya-client.js';
 import { TuyaOpenApiClient } from './tuya-client.js';
 
@@ -89,6 +89,16 @@ export class TuyaCloudTransport implements DeskTransport {
     assertValidDeviceId(deviceId);
     const spec = await this.api.get<TuyaSpecification | undefined>(`/v1.0/devices/${deviceId}/specifications`);
     return (spec?.functions ?? []).map((fn) => ({ code: fn.code, type: fn.type, values: parseValues(fn.values) }));
+  }
+
+  async getDeviceStatus(deviceId: string): Promise<DataPointStatus[]> {
+    assertValidDeviceId(deviceId);
+    const status = await this.api.get<readonly { readonly code?: unknown; readonly value?: unknown }[] | undefined>(
+      `/v1.0/devices/${deviceId}/status`,
+    ) ?? [];
+    return status
+      .filter((entry): entry is { code: string; value: unknown } => typeof entry?.code === 'string')
+      .map((entry) => ({ code: entry.code, value: entry.value }));
   }
 
   async sendCommand(deviceId: string, command: DataPointCommand): Promise<void> {

@@ -13,6 +13,7 @@ const DESK: Desk = {
   model: 'PRO Smart',
   productId: 'ftbc8rp8ipksdfpv',
   presetNames: { 1: 'Sitting', 2: 'Standing', 3: 'Position 3', 4: 'Position 4' },
+  hasChildLock: true,
 };
 
 function setup(activate: PresetActivator['activatePreset'] = async () => undefined) {

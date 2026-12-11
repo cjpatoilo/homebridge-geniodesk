@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url';
 import type { API, Logging, PlatformConfig } from 'homebridge';
 import { vi } from 'vitest';
 
-import type { DataPointCommand, DataPointSpec, DeskTransport, DeviceInfo } from '../src/types.js';
+import type { DataPointCommand, DataPointSpec, DataPointStatus, DeskTransport, DeviceInfo } from '../src/types.js';
 
 export type HAP = API['hap'];
 type HapService = InstanceType<HAP['Service']>;
@@ -123,6 +123,8 @@ export class FakeTransport implements DeskTransport {
   readonly sendCommand = vi.fn<(deviceId: string, command: DataPointCommand) => Promise<void>>(async () => undefined);
   readonly listDevices = vi.fn(async () => this.devices);
   readonly getDeviceFunctions = vi.fn(async (deviceId: string) => this.functions.get(deviceId) ?? GENIODESK_FUNCTIONS);
+  status = new Map<string, DataPointStatus[]>();
+  readonly getDeviceStatus = vi.fn(async (deviceId: string) => this.status.get(deviceId) ?? [{ code: 'child_lock', value: false }]);
 }
 
 export const BASE_CONFIG: PlatformConfig = {

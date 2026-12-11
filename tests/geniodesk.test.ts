@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { DeskBusyError, DeskNotReadyError, DeviceOfflineError } from '../src/errors.js';
-import { GenioDeskService, hasMemorySchema, presetCommand, resolvePresetNames } from '../src/services/geniodesk.js';
+import { GenioDeskService, hasChildLockSchema, hasMemorySchema, presetCommand, resolvePresetNames } from '../src/services/geniodesk.js';
 import { deferred, FakeTransport, GENIODESK_FUNCTIONS, geniodesk } from './helpers.js';
 
 const NO_OPTIONS = { presetNames: {}, devices: [] };
@@ -160,5 +160,63 @@ describe('preset activation', () => {
     await service.activatePreset('desk1', 2);
     await service.activatePreset('desk1', 2);
     expect(transport.sendCommand).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('Child Lock', () => {
+  async function discovered(transport = new FakeTransport()) {
+    transport.devices = transport.devices.length ? transport.devices : [geniodesk('desk1')];
+    const service = new GenioDeskService(transport);
+    const result = await service.discover(NO_OPTIONS);
+    return { transport, service, result };
+  }
+
+  it('detects the child_lock data point during discovery', async () => {
+    const { result } = await discovered();
+    expect(result.desks[0]!.hasChildLock).toBe(true);
+    expect(hasChildLockSchema(GENIODESK_FUNCTIONS.filter((fn) => fn.code !== 'child_lock'))).toBe(false);
+  });
+
+  it('reads the state from the device status', async () => {
+    const transport = new FakeTransport();
+    transport.status.set('desk1', [{ code: 'level', value: 'level_1' }, { code: 'child_lock', value: true }]);
+    const { service } = await discovered(transport);
+    await expect(service.readChildLock('desk1')).resolves.toBe(true);
+    expect(transport.sendCommand).not.toHaveBeenCalled();
+  });
+
+  it('fails when the status has no boolean child_lock', async () => {
+    const transport = new FakeTransport();
+    transport.status.set('desk1', [{ code: 'level', value: 'level_1' }]);
+    const { service } = await discovered(transport);
+    await expect(service.readChildLock('desk1')).rejects.toThrow('Child Lock');
+  });
+
+  it('sends exactly one child_lock command', async () => {
+    const { service, transport } = await discovered();
+    await service.setChildLock('desk1', true);
+    expect(transport.sendCommand).toHaveBeenCalledTimes(1);
+    expect(transport.sendCommand).toHaveBeenCalledWith('desk1', { code: 'child_lock', value: true });
+  });
+
+  it('rejects overlapping commands without blocking presets', async () => {
+    const pending = deferred();
+    const transport = new FakeTransport();
+    const { service } = await discovered(transport);
+    transport.sendCommand.mockImplementationOnce(() => pending.promise);
+    const first = service.setChildLock('desk1', true);
+    await expect(service.setChildLock('desk1', false)).rejects.toBeInstanceOf(DeskBusyError);
+    await expect(service.activatePreset('desk1', 1)).resolves.toBeUndefined();
+    pending.resolve();
+    await first;
+  });
+
+  it('refuses desks without the data point or not yet discovered', async () => {
+    const transport = new FakeTransport();
+    transport.functions.set('desk1', GENIODESK_FUNCTIONS.filter((fn) => fn.code !== 'child_lock'));
+    const { service } = await discovered(transport);
+    await expect(service.setChildLock('desk1', true)).rejects.toBeInstanceOf(DeskNotReadyError);
+    await expect(service.readChildLock('other')).rejects.toBeInstanceOf(DeskNotReadyError);
+    expect(transport.sendCommand).not.toHaveBeenCalled();
   });
 });

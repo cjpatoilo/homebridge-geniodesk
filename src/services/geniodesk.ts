@@ -1,4 +1,6 @@
 import {
+  CHILD_LOCK_DP_CODE,
+  CHILD_LOCK_DP_TYPE,
   DESK_CATEGORY,
   MEMORY_DP_CODE,
   MEMORY_DP_TYPE,
@@ -7,7 +9,7 @@ import {
   SUPPORTED_PRODUCTS,
   UNVERIFIED_MODEL,
 } from '../constants.js';
-import { DeskBusyError, DeskNotReadyError } from '../errors.js';
+import { DeskBusyError, DeskNotReadyError, TuyaApiError } from '../errors.js';
 import type {
   DataPointCommand,
   DataPointSpec,
@@ -50,6 +52,11 @@ export function hasMemorySchema(functions: readonly DataPointSpec[]): boolean {
   return Array.isArray(range) && PRESET_NUMBERS.every((preset) => range.includes(PRESET_DP_VALUES[preset]));
 }
 
+/** True when the device declares a writable `child_lock` Boolean. */
+export function hasChildLockSchema(functions: readonly DataPointSpec[]): boolean {
+  return functions.some((fn) => fn.code === CHILD_LOCK_DP_CODE && fn.type === CHILD_LOCK_DP_TYPE);
+}
+
 export function resolvePresetNames(
   deskName: string,
   defaults: Partial<Record<PresetNumber, string>>,
@@ -69,6 +76,7 @@ export function resolvePresetNames(
 export class GenioDeskService {
   private readonly desks = new Map<string, Desk>();
   private readonly inFlight = new Set<string>();
+  private readonly lockInFlight = new Set<string>();
 
   constructor(private readonly transport: DeskTransport) {}
 
@@ -101,6 +109,7 @@ export class GenioDeskService {
         model: verdict.model,
         productId: device.productId,
         presetNames: resolvePresetNames(name, options.presetNames, config?.presetNames),
+        hasChildLock: verdict.hasChildLock,
       });
     }
 
@@ -118,7 +127,10 @@ export class GenioDeskService {
     return { desks, skipped };
   }
 
-  private async evaluate(device: DeviceInfo, config: DeviceConfig | undefined): Promise<{ model: string } | string> {
+  private async evaluate(
+    device: DeviceInfo,
+    config: DeviceConfig | undefined,
+  ): Promise<{ model: string; hasChildLock: boolean } | string> {
     if (config?.exclude) {
       return 'excluded in the plugin configuration';
     }
@@ -133,7 +145,7 @@ export class GenioDeskService {
     if (!hasMemorySchema(functions)) {
       return 'device does not expose the expected memory preset data point';
     }
-    return { model: product?.model ?? UNVERIFIED_MODEL };
+    return { model: product?.model ?? UNVERIFIED_MODEL, hasChildLock: hasChildLockSchema(functions) };
   }
 
   getDesk(deskId: string): Desk | undefined {
@@ -160,6 +172,44 @@ export class GenioDeskService {
       await this.transport.sendCommand(deskId, presetCommand(preset));
     } finally {
       this.inFlight.delete(deskId);
+    }
+  }
+
+  /** Reads the keypad lock state. Read-only. */
+  async readChildLock(deskId: string): Promise<boolean> {
+    this.requireChildLock(deskId);
+    const status = await this.transport.getDeviceStatus(deskId);
+    const entry = status.find((dp) => dp.code === CHILD_LOCK_DP_CODE);
+    if (typeof entry?.value !== 'boolean') {
+      throw new TuyaApiError('The desk did not report its Child Lock state.', 'child_lock_missing');
+    }
+    return entry.value;
+  }
+
+  /**
+   * Locks or unlocks the desk's physical keypad. Never moves the desk. Sent
+   * once, never retried; overlapping requests for the same desk are rejected.
+   */
+  async setChildLock(deskId: string, locked: boolean): Promise<void> {
+    this.requireChildLock(deskId);
+    if (this.lockInFlight.has(deskId)) {
+      throw new DeskBusyError('Another Child Lock command for this desk is still in progress.');
+    }
+    this.lockInFlight.add(deskId);
+    try {
+      await this.transport.sendCommand(deskId, { code: CHILD_LOCK_DP_CODE, value: locked });
+    } finally {
+      this.lockInFlight.delete(deskId);
+    }
+  }
+
+  private requireChildLock(deskId: string): void {
+    const desk = this.desks.get(deskId);
+    if (!desk) {
+      throw new DeskNotReadyError('The desk has not been verified yet. Wait for discovery to finish.');
+    }
+    if (!desk.hasChildLock) {
+      throw new DeskNotReadyError('This desk does not support Child Lock.');
     }
   }
 }

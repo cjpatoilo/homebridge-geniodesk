@@ -1,14 +1,23 @@
 import type { API, CharacteristicValue, Logging, PlatformAccessory, Service } from 'homebridge';
 
-import { GENIODESK_MANUFACTURER, PRESET_NUMBERS } from '../constants.js';
+import { CHILD_LOCK_REFRESH_MS, GENIODESK_MANUFACTURER, PRESET_NUMBERS } from '../constants.js';
 import { DeskBusyError, GenioDeskError } from '../errors.js';
 import type { Desk, PresetNumber, SelectorIcon } from '../types.js';
 import type { PresetActivator } from './memory-preset.js';
+
+/** Keypad lock operations. Neither call moves the desk. */
+export interface ChildLockController {
+  readChildLock(deskId: string): Promise<boolean>;
+  setChildLock(deskId: string, locked: boolean): Promise<void>;
+}
 
 export interface PresetSelectorOptions {
   readonly api: API;
   readonly log: Logging;
   readonly activator: PresetActivator;
+  /** When set, the selector also exposes a Child Lock switch. */
+  readonly childLock?: ChildLockController;
+  readonly childLockRefreshMs?: number;
 }
 
 /** HAP accessory categories the Home app accepts for a Television service. */
@@ -56,6 +65,10 @@ export class PresetSelectorAccessory {
   private readonly television: Service;
   private readonly inputs = new Map<PresetNumber, Service>();
   private selected: PresetNumber = 1;
+  private readonly lockSwitch: Service | undefined;
+  private locked = false;
+  private lockReadAt = 0;
+  private lockRead: Promise<void> | undefined;
 
   constructor(
     private readonly accessory: PlatformAccessory,
@@ -89,6 +102,50 @@ export class PresetSelectorAccessory {
       this.television.addLinkedService(input);
       this.inputs.set(preset, input);
     }
+
+    if (options.childLock) {
+      this.lockSwitch = accessory.getServiceById(Service.Switch, 'child-lock')
+        ?? accessory.addService(Service.Switch, 'Child Lock', 'child-lock');
+      this.lockSwitch.getCharacteristic(Characteristic.On)
+        .onGet(() => {
+          this.refreshChildLock();
+          return this.locked;
+        })
+        .onSet((value) => this.handleChildLock(value));
+    }
+  }
+
+  get childLockState(): boolean {
+    return this.locked;
+  }
+
+  /**
+   * Re-reads the keypad lock in the background, at most once per refresh window.
+   * HomeKit gets the cached value immediately; the switch updates when the read returns.
+   */
+  refreshChildLock(force = false): Promise<void> {
+    const controller = this.options.childLock;
+    if (!controller || !this.lockSwitch) {
+      return Promise.resolve();
+    }
+    const window = this.options.childLockRefreshMs ?? CHILD_LOCK_REFRESH_MS;
+    if (this.lockRead || (!force && Date.now() - this.lockReadAt < window)) {
+      return this.lockRead ?? Promise.resolve();
+    }
+    this.lockReadAt = Date.now();
+    this.lockRead = controller.readChildLock(this.deskId)
+      .then((locked) => {
+        this.locked = locked;
+        this.lockSwitch?.updateCharacteristic(this.options.api.hap.Characteristic.On, locked);
+      })
+      .catch((error: unknown) => {
+        const message = error instanceof GenioDeskError ? error.message : 'Unexpected error.';
+        this.options.log.debug(`[${this.accessory.displayName}] Could not read Child Lock: ${message}`);
+      })
+      .finally(() => {
+        this.lockRead = undefined;
+      });
+    return this.lockRead;
   }
 
   get selectedPreset(): PresetNumber {
@@ -113,6 +170,33 @@ export class PresetSelectorAccessory {
       .setCharacteristic(Characteristic.Model, desk.model)
       .setCharacteristic(Characteristic.SerialNumber, desk.id)
       .setCharacteristic(Characteristic.Name, desk.name);
+    this.lockSwitch
+      ?.setCharacteristic(Characteristic.Name, `${desk.name} Child Lock`)
+      .setCharacteristic(Characteristic.ConfiguredName, `${desk.name} Child Lock`);
+  }
+
+  private async handleChildLock(value: CharacteristicValue): Promise<void> {
+    const controller = this.options.childLock!;
+    const { HapStatusError, HAPStatus, Characteristic } = this.options.api.hap;
+    const locked = value === true;
+    const name = this.accessory.displayName;
+    const previous = this.locked;
+    this.locked = locked;
+    try {
+      await controller.setChildLock(this.deskId, locked);
+      this.lockReadAt = Date.now();
+      this.options.log.info(`[${name}] Child Lock ${locked ? 'on' : 'off'}.`);
+    } catch (error) {
+      this.locked = previous;
+      const message = error instanceof GenioDeskError ? error.message : 'Unexpected error.';
+      if (error instanceof DeskBusyError) {
+        this.options.log.warn(`[${name}] Ignored: ${message}`);
+      } else {
+        this.options.log.error(`[${name}] Failed to turn Child Lock ${locked ? 'on' : 'off'}: ${message}`);
+      }
+      setImmediate(() => this.lockSwitch?.updateCharacteristic(Characteristic.On, previous));
+      throw new HapStatusError(error instanceof DeskBusyError ? HAPStatus.RESOURCE_BUSY : HAPStatus.SERVICE_COMMUNICATION_FAILURE);
+    }
   }
 
   private handleActive(value: CharacteristicValue): void {
