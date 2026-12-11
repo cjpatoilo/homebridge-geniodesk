@@ -2,7 +2,7 @@ import type { PlatformAccessory } from 'homebridge';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { PresetActivator } from '../src/accessories/preset-selector.js';
-import { PresetSelectorAccessory, selectorAccessoryUuid, selectorCategory } from '../src/accessories/preset-selector.js';
+import { displayOrderTlv, PresetSelectorAccessory, selectorAccessoryUuid, selectorCategory } from '../src/accessories/preset-selector.js';
 import { CommandOutcomeUnknownError, DeskBusyError } from '../src/errors.js';
 import type { Desk } from '../src/types.js';
 import { createApi, createLog, FakePlatformAccessory, hap } from './helpers.js';
@@ -47,6 +47,11 @@ describe('PresetSelectorAccessory', () => {
     expect(tv.linkedServices).toHaveLength(4);
     expect(tv.getCharacteristic(hap.Characteristic.ConfiguredName).value).toBe('Office');
     expect(activator.activatePreset).not.toHaveBeenCalled();
+  });
+
+  it('orders the inputs Memory 1 to 4', () => {
+    const { tv } = setup();
+    expect(tv.getCharacteristic(hap.Characteristic.DisplayOrder).value).toBe(displayOrderTlv([1, 2, 3, 4]));
   });
 
   it('recalls the chosen preset', async () => {
@@ -184,6 +189,13 @@ describe('PresetSelectorAccessory Child Lock', () => {
     await identifier.handleSetRequest(2);
     expect(activator.activatePreset).toHaveBeenCalledWith('desk1', 2);
     expect(childLock.setChildLock).not.toHaveBeenCalled();
+  });
+});
+
+describe('displayOrderTlv', () => {
+  it('encodes identifiers as 0x01 items separated by 0x00 items', () => {
+    const bytes = Buffer.from(displayOrderTlv([1, 2]), 'base64');
+    expect([...bytes]).toEqual([0x01, 4, 1, 0, 0, 0, 0x00, 0x00, 0x01, 4, 2, 0, 0, 0]);
   });
 });
 
